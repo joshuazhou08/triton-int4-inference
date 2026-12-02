@@ -1,0 +1,33 @@
+B=16 N=  256 K= 512 cuda_graph           FP16=    2.67 us Triton=    2.93 us speedup=0.912x
+B=16 N=  256 K= 512 cache_flushed_eager  FP16=   11.26 us Triton=   11.23 us speedup=1.003x
+B= 4 N=11008 K=4096 cuda_graph           FP16=  473.85 us Triton=  193.97 us speedup=2.443x
+B= 4 N=11008 K=4096 cache_flushed_eager  FP16=  473.09 us Triton=  199.68 us speedup=2.369x
+B= 4 N= 4096 K=4096 cuda_graph           FP16=   70.21 us Triton=   74.91 us speedup=0.937x
+B= 4 N= 4096 K=4096 cache_flushed_eager  FP16=  215.04 us Triton=  100.35 us speedup=2.143x
+B= 1 N=  256 K= 512 cuda_graph           FP16=    2.72 us Triton=    1.76 us speedup=1.543x
+B= 1 N=  256 K= 512 cache_flushed_eager  FP16=    8.19 us Triton=    7.20 us speedup=1.138x
+B=64 N= 4096 K=4096 cuda_graph           FP16=  171.47 us Triton=  200.32 us speedup=0.856x
+B=64 N= 4096 K=4096 cache_flushed_eager  FP16=  209.92 us Triton=  205.82 us speedup=1.020x
+B=16 N=11008 K=4096 cuda_graph           FP16=  575.73 us Triton=  206.41 us speedup=2.789x
+B=16 N=11008 K=4096 cache_flushed_eager  FP16=  478.21 us Triton=  195.58 us speedup=2.445x
+B=16 N= 4096 K=4096 cuda_graph           FP16=   97.96 us Triton=   83.23 us speedup=1.177x
+B=16 N= 4096 K=4096 cache_flushed_eager  FP16=  218.11 us Triton=   97.28 us speedup=2.242x
+B= 1 N=11008 K=4096 cuda_graph           FP16=  767.13 us Triton=  182.37 us speedup=4.207x
+B= 1 N=11008 K=4096 cache_flushed_eager  FP16=  411.65 us Triton=  200.70 us speedup=2.051x
+B= 4 N= 1024 K=1024 cuda_graph           FP16=    4.93 us Triton=    6.90 us speedup=0.714x
+B= 4 N= 1024 K=1024 cache_flushed_eager  FP16=   20.48 us Triton=   24.58 us speedup=0.833x
+B=64 N=  256 K= 512 cuda_graph           FP16=    3.61 us Triton=    3.36 us speedup=1.074x
+B=64 N=  256 K= 512 cache_flushed_eager  FP16=   12.29 us Triton=   12.29 us speedup=1.000x
+B= 1 N= 4096 K=4096 cuda_graph           FP16=  259.31 us Triton=   69.03 us speedup=3.756x
+B= 1 N= 4096 K=4096 cache_flushed_eager  FP16=  180.22 us Triton=   88.13 us speedup=2.045x
+B= 1 N= 1024 K=1024 cuda_graph           FP16=    8.63 us Triton=    6.94 us speedup=1.244x
+B= 1 N= 1024 K=1024 cache_flushed_eager  FP16=   22.53 us Triton=   23.55 us speedup=0.957x
+B=64 N=11008 K=4096 cuda_graph           FP16=  636.70 us Triton=  540.33 us speedup=1.178x
+B=64 N=11008 K=4096 cache_flushed_eager  FP16=  508.90 us Triton=  577.54 us speedup=0.881x
+B= 4 N=  256 K= 512 cuda_graph           FP16=    3.23 us Triton=    2.93 us speedup=1.103x
+B= 4 N=  256 K= 512 cache_flushed_eager  FP16=   11.26 us Triton=   10.24 us speedup=1.100x
+B=16 N= 1024 K=1024 cuda_graph           FP16=    5.98 us Triton=    6.25 us speedup=0.957x
+B=16 N= 1024 K=1024 cache_flushed_eager  FP16=   21.50 us Triton=   18.43 us speedup=1.167x
+B=64 N= 1024 K=1024 cuda_graph           FP16=   11.40 us Triton=   10.02 us speedup=1.138x
+B=64 N= 1024 K=1024 cache_flushed_eager  FP16=   23.55 us Triton=   23.55 us speedup=1.000x
+Saved 16 cases to report/data/optimization.json

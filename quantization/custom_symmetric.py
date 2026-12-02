@@ -1,8 +1,9 @@
 """Our hand-written symmetric groupwise INT4 quantizer, using torch tensors.
 
 Weights follow nn.Linear's [out_features, in_features] layout. Integer codes
-are stored unpacked in int8; this module does not implement packed storage or
-a fast inference kernel. Quantization is inference-only, without autograd.
+are returned unpacked in int8; use quantization.packing.pack_groupwise for
+packed storage. This module has no fast inference kernel. Quantization is
+inference-only, without autograd.
 """
 
 from dataclasses import dataclass

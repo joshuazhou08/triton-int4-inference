@@ -1,0 +1,179 @@
+========= COMPUTE-SANITIZER
+========= Program hit CUDA_ERROR_INVALID_VALUE (error 1) due to "invalid argument" on CUDA API call to cuCtxGetLimit.
+=========     Saved host backtrace up to driver entry point at error
+=========     Host Frame: [0x288e74]
+=========                in /lib/x86_64-linux-gnu/libcuda.so.1
+=========     Host Frame: [0xf63a55]
+=========                in /home/joshua/.cache/uv/archive-v0/HftJeWwfql44CQqXHBvvK/nvidia/cublas/lib/libcublasLt.so.12
+=========     Host Frame:cublasLtCtxInit [0xf63d74]
+=========                in /home/joshua/.cache/uv/archive-v0/HftJeWwfql44CQqXHBvvK/nvidia/cublas/lib/libcublasLt.so.12
+=========     Host Frame:cublasCreate_v2 [0x1701c2]
+=========                in /home/joshua/.cache/uv/archive-v0/HftJeWwfql44CQqXHBvvK/nvidia/cublas/lib/libcublas.so.12
+=========     Host Frame:at::cuda::(anonymous namespace)::createCublasHandle(cublasContext**) [0x358d53a]
+=========                in /home/joshua/.cache/uv/archive-v0/IqbxTwXrL-PR7DnB8tLAS/torch/lib/libtorch_cuda.so
+=========     Host Frame:at::cuda::getCurrentCUDABlasHandle() [0x358f93f]
+=========                in /home/joshua/.cache/uv/archive-v0/IqbxTwXrL-PR7DnB8tLAS/torch/lib/libtorch_cuda.so
+=========     Host Frame:void at::cuda::blas::gemm_internal_cublas_half_helper<c10::Half>(char, char, long, long, long, float, c10::Half const*, long, c10::Half const*, long, float, c10::Half*, long) [0x3555138]
+=========                in /home/joshua/.cache/uv/archive-v0/IqbxTwXrL-PR7DnB8tLAS/torch/lib/libtorch_cuda.so
+=========     Host Frame:at::native::(anonymous namespace)::addmm_out_cuda_impl(at::Tensor&, at::Tensor const&, at::Tensor const&, at::Tensor const&, c10::Scalar const&, c10::Scalar const&, at::native::(anonymous namespace)::Activation, bool) [clone .isra.0] [0x35c3c53]
+=========                in /home/joshua/.cache/uv/archive-v0/IqbxTwXrL-PR7DnB8tLAS/torch/lib/libtorch_cuda.so
+=========     Host Frame:at::native::structured_mm_out_cuda::impl(at::Tensor const&, at::Tensor const&, at::Tensor const&) [0x35c5ae0]
+=========                in /home/joshua/.cache/uv/archive-v0/IqbxTwXrL-PR7DnB8tLAS/torch/lib/libtorch_cuda.so
+=========     Host Frame:at::(anonymous namespace)::wrapper_CUDA_mm(at::Tensor const&, at::Tensor const&) [0x32bcc22]
+=========                in /home/joshua/.cache/uv/archive-v0/IqbxTwXrL-PR7DnB8tLAS/torch/lib/libtorch_cuda.so
+=========     Host Frame:c10::impl::wrap_kernel_functor_unboxed_<c10::impl::detail::WrapFunctionIntoFunctor_<c10::CompileTimeFunctionPointer<at::Tensor (at::Tensor const&, at::Tensor const&), &at::(anonymous namespace)::wrapper_CUDA_mm>, at::Tensor, c10::guts::typelist::typelist<at::Tensor const&, at::Tensor const&> >, at::Tensor (at::Tensor const&, at::Tensor const&)>::call(c10::OperatorKernel*, c10::DispatchKeySet, at::Tensor const&, at::Tensor const&) [0x32bcc7e]
+=========                in /home/joshua/.cache/uv/archive-v0/IqbxTwXrL-PR7DnB8tLAS/torch/lib/libtorch_cuda.so
+=========     Host Frame:at::_ops::mm::redispatch(c10::DispatchKeySet, at::Tensor const&, at::Tensor const&) [0x268c9b8]
+=========                in /home/joshua/.cache/uv/archive-v0/IqbxTwXrL-PR7DnB8tLAS/torch/lib/libtorch_cpu.so
+=========     Host Frame:torch::autograd::VariableType::(anonymous namespace)::mm(c10::DispatchKeySet, at::Tensor const&, at::Tensor const&) [0x4c22d9a]
+=========                in /home/joshua/.cache/uv/archive-v0/IqbxTwXrL-PR7DnB8tLAS/torch/lib/libtorch_cpu.so
+=========     Host Frame:c10::impl::wrap_kernel_functor_unboxed_<c10::impl::detail::WrapFunctionIntoFunctor_<c10::CompileTimeFunctionPointer<at::Tensor (c10::DispatchKeySet, at::Tensor const&, at::Tensor const&), &torch::autograd::VariableType::(anonymous namespace)::mm>, at::Tensor, c10::guts::typelist::typelist<c10::DispatchKeySet, at::Tensor const&, at::Tensor const&> >, at::Tensor (c10::DispatchKeySet, at::Tensor const&, at::Tensor const&)>::call(c10::OperatorKernel*, c10::DispatchKeySet, at::Tensor const&, at::Tensor const&) [0x4c23371]
+=========                in /home/joshua/.cache/uv/archive-v0/IqbxTwXrL-PR7DnB8tLAS/torch/lib/libtorch_cpu.so
+=========     Host Frame:at::_ops::mm::call(at::Tensor const&, at::Tensor const&) [0x26ce0fb]
+=========                in /home/joshua/.cache/uv/archive-v0/IqbxTwXrL-PR7DnB8tLAS/torch/lib/libtorch_cpu.so
+=========     Host Frame:at::native::_matmul_impl(at::Tensor&, at::Tensor const&, at::Tensor const&) [0x1b08b56]
+=========                in /home/joshua/.cache/uv/archive-v0/IqbxTwXrL-PR7DnB8tLAS/torch/lib/libtorch_cpu.so
+=========     Host Frame:at::native::matmul(at::Tensor const&, at::Tensor const&) [0x1b09001]
+=========                in /home/joshua/.cache/uv/archive-v0/IqbxTwXrL-PR7DnB8tLAS/torch/lib/libtorch_cpu.so
+=========     Host Frame:c10::impl::wrap_kernel_functor_unboxed_<c10::impl::detail::WrapFunctionIntoFunctor_<c10::CompileTimeFunctionPointer<at::Tensor (at::Tensor const&, at::Tensor const&), &at::(anonymous namespace)::(anonymous namespace)::wrapper_CompositeImplicitAutograd__matmul>, at::Tensor, c10::guts::typelist::typelist<at::Tensor const&, at::Tensor const&> >, at::Tensor (at::Tensor const&, at::Tensor const&)>::call(c10::OperatorKernel*, c10::DispatchKeySet, at::Tensor const&, at::Tensor const&) [0x2bea0ae]
+=========                in /home/joshua/.cache/uv/archive-v0/IqbxTwXrL-PR7DnB8tLAS/torch/lib/libtorch_cpu.so
+=========     Host Frame:at::_ops::matmul::call(at::Tensor const&, at::Tensor const&) [0x27fe89b]
+=========                in /home/joshua/.cache/uv/archive-v0/IqbxTwXrL-PR7DnB8tLAS/torch/lib/libtorch_cpu.so
+=========     Host Frame:at::native::linear(at::Tensor const&, at::Tensor const&, std::optional<at::Tensor> const&) [0x1aed42d]
+=========                in /home/joshua/.cache/uv/archive-v0/IqbxTwXrL-PR7DnB8tLAS/torch/lib/libtorch_cpu.so
+=========     Host Frame:c10::impl::wrap_kernel_functor_unboxed_<c10::impl::detail::WrapFunctionIntoFunctor_<c10::CompileTimeFunctionPointer<at::Tensor (at::Tensor const&, at::Tensor const&, std::optional<at::Tensor> const&), &at::(anonymous namespace)::(anonymous namespace)::wrapper_CompositeImplicitAutograd__linear>, at::Tensor, c10::guts::typelist::typelist<at::Tensor const&, at::Tensor const&, std::optional<at::Tensor> const&> >, at::Tensor (at::Tensor const&, at::Tensor const&, std::optional<at::Tensor> const&)>::call(c10::OperatorKernel*, c10::DispatchKeySet, at::Tensor const&, at::Tensor const&, std::optional<at::Tensor> const&) [0x2bea381]
+=========                in /home/joshua/.cache/uv/archive-v0/IqbxTwXrL-PR7DnB8tLAS/torch/lib/libtorch_cpu.so
+=========     Host Frame:at::_ops::linear::call(at::Tensor const&, at::Tensor const&, std::optional<at::Tensor> const&) [0x223d8ea]
+=========                in /home/joshua/.cache/uv/archive-v0/IqbxTwXrL-PR7DnB8tLAS/torch/lib/libtorch_cpu.so
+=========     Host Frame:torch::autograd::THPVariable_linear(_object*, _object*, _object*) [0x560fc5]
+=========                in /home/joshua/.cache/uv/archive-v0/IqbxTwXrL-PR7DnB8tLAS/torch/lib/libtorch_python.so
+=========     Host Frame: [0x18b291]
+=========                in python3
+=========     Host Frame:_PyObject_MakeTpCall [0x181baa]
+=========                in python3
+=========     Host Frame:_PyEval_EvalFrameDefault [0x17b69d]
+=========                in python3
+=========     Host Frame:_PyFunction_Vectorcall [0x18baeb]
+=========                in python3
+=========     Host Frame:_PyEval_EvalFrameDefault [0x177ee8]
+=========                in python3
+=========     Host Frame:_PyFunction_Vectorcall [0x18baeb]
+=========                in python3
+=========     Host Frame:_PyEval_EvalFrameDefault [0x175cbf]
+=========                in python3
+=========     Host Frame:_PyFunction_Vectorcall [0x18baeb]
+=========                in python3
+=========     Host Frame:_PyEval_EvalFrameDefault [0x175e06]
+=========                in python3
+=========     Host Frame: [0x198c00]
+=========                in python3
+=========     Host Frame:_PyEval_EvalFrameDefault [0x175cbf]
+=========                in python3
+=========     Host Frame:_PyFunction_Vectorcall [0x18baeb]
+=========                in python3
+=========     Host Frame:_PyEval_EvalFrameDefault [0x175e06]
+=========                in python3
+=========     Host Frame: [0x198d4d]
+=========                in python3
+=========     Host Frame:_PyEval_EvalFrameDefault [0x177ee8]
+=========                in python3
+=========     Host Frame:_PyObject_FastCallDictTstate [0x180d83]
+=========                in python3
+=========     Host Frame:_PyObject_Call_Prepend [0x195d5b]
+=========                in python3
+=========     Host Frame: [0x29dea3]
+=========                in python3
+=========     Host Frame:_PyObject_MakeTpCall [0x181baa]
+=========                in python3
+=========     Host Frame:_PyEval_EvalFrameDefault [0x17b066]
+=========                in python3
+=========     Host Frame: [0x198d4d]
+=========                in python3
+=========     Host Frame:_PyEval_EvalFrameDefault [0x177ee8]
+=========                in python3
+=========     Host Frame:_PyObject_FastCallDictTstate [0x180d83]
+=========                in python3
+=========     Host Frame:_PyObject_Call_Prepend [0x195d5b]
+=========                in python3
+=========     Host Frame: [0x29dea3]
+=========                in python3
+=========     Host Frame:_PyObject_MakeTpCall [0x181baa]
+=========                in python3
+=========     Host Frame:_PyEval_EvalFrameDefault [0x17b066]
+=========                in python3
+=========     Host Frame: [0x198d4d]
+=========                in python3
+=========     Host Frame:_PyEval_EvalFrameDefault [0x177ee8]
+=========                in python3
+=========     Host Frame:_PyObject_FastCallDictTstate [0x180d83]
+=========                in python3
+=========     Host Frame:_PyObject_Call_Prepend [0x195d5b]
+=========                in python3
+=========     Host Frame: [0x29dea3]
+=========                in python3
+=========     Host Frame:_PyObject_MakeTpCall [0x181baa]
+=========                in python3
+=========     Host Frame:_PyEval_EvalFrameDefault [0x17b066]
+=========                in python3
+=========     Host Frame: [0x198d4d]
+=========                in python3
+=========     Host Frame:_PyEval_EvalFrameDefault [0x177ee8]
+=========                in python3
+=========     Host Frame:_PyObject_FastCallDictTstate [0x180d83]
+=========                in python3
+=========     Host Frame:_PyObject_Call_Prepend [0x195d5b]
+=========                in python3
+=========     Host Frame: [0x29dea3]
+=========                in python3
+=========     Host Frame:_PyObject_MakeTpCall [0x181baa]
+=========                in python3
+=========     Host Frame:_PyEval_EvalFrameDefault [0x17b066]
+=========                in python3
+=========     Host Frame:_PyFunction_Vectorcall [0x18baeb]
+=========                in python3
+=========     Host Frame:_PyEval_EvalFrameDefault [0x175e06]
+=========                in python3
+=========     Host Frame:_PyFunction_Vectorcall [0x18baeb]
+=========                in python3
+=========     Host Frame:_PyEval_EvalFrameDefault [0x175e06]
+=========                in python3
+=========     Host Frame:_PyFunction_Vectorcall [0x18baeb]
+=========                in python3
+=========     Host Frame:_PyObject_FastCallDictTstate [0x180e2c]
+=========                in python3
+=========     Host Frame: [0x194f73]
+=========                in python3
+=========     Host Frame:_PyObject_MakeTpCall [0x181b4b]
+=========                in python3
+=========     Host Frame:_PyEval_EvalFrameDefault [0x17bfa4]
+=========                in python3
+=========     Host Frame: [0x25b035]
+=========                in python3
+=========     Host Frame:PyEval_EvalCode [0x25af05]
+=========                in python3
+=========     Host Frame: [0x26061c]
+=========                in python3
+=========     Host Frame: [0x18bd48]
+=========                in python3
+=========     Host Frame:_PyEval_EvalFrameDefault [0x175cbf]
+=========                in python3
+=========     Host Frame:_PyFunction_Vectorcall [0x18baeb]
+=========                in python3
+=========     Host Frame:_PyEval_EvalFrameDefault [0x175cbf]
+=========                in python3
+=========     Host Frame:_PyFunction_Vectorcall [0x18baeb]
+=========                in python3
+=========     Host Frame: [0x275f5c]
+=========                in python3
+=========     Host Frame:Py_RunMain [0x274d17]
+=========                in python3
+=========     Host Frame:Py_BytesMain [0x24ef4c]
+=========                in python3
+=========     Host Frame:__libc_start_call_main in ../sysdeps/nptl/libc_start_call_main.h:58 [0x29d8f]
+=========                in /lib/x86_64-linux-gnu/libc.so.6
+=========     Host Frame:__libc_start_main in ../csu/libc-start.c:392 [0x29e3f]
+=========                in /lib/x86_64-linux-gnu/libc.so.6
+=========     Host Frame:_start [0x24ee44]
+=========                in python3
+========= 
+========= ERROR SUMMARY: 1 error

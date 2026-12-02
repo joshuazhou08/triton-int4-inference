@@ -1,0 +1,9 @@
+test_decoded_path_uses_same_quantizer_and_preserves_bias (test_model_integration.ModelIntegrationTests) ... ok
+test_each_target_scored_once_with_context_and_tail (test_model_integration.ModelIntegrationTests) ... ok
+test_replacement_scope_packed_state_and_round_trip (test_model_integration.ModelIntegrationTests) ... ok
+test_tied_storage_is_counted_once (test_model_integration.ModelIntegrationTests) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.008s
+
+OK

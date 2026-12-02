@@ -1,0 +1,43 @@
+Loading fp16
+  scored 26,111/304,977 targets
+  scored 51,711/304,977 targets
+  scored 77,311/304,977 targets
+  scored 102,911/304,977 targets
+  scored 128,511/304,977 targets
+  scored 154,111/304,977 targets
+  scored 179,711/304,977 targets
+  scored 205,311/304,977 targets
+  scored 230,911/304,977 targets
+  scored 256,511/304,977 targets
+  scored 282,111/304,977 targets
+fp16: perplexity=14.8107, top1 accuracy=47.0868%
+fp16: generation median=1107.15 ms; payload=269,030,144 bytes
+Loading decoded
+  scored 26,111/304,977 targets
+  scored 51,711/304,977 targets
+  scored 77,311/304,977 targets
+  scored 102,911/304,977 targets
+  scored 128,511/304,977 targets
+  scored 154,111/304,977 targets
+  scored 179,711/304,977 targets
+  scored 205,311/304,977 targets
+  scored 230,911/304,977 targets
+  scored 256,511/304,977 targets
+  scored 282,111/304,977 targets
+decoded: perplexity=23.0354, top1 accuracy=40.8870%
+decoded: generation median=1074.51 ms; payload=269,030,144 bytes
+Loading triton
+  scored 26,111/304,977 targets
+  scored 51,711/304,977 targets
+  scored 77,311/304,977 targets
+  scored 102,911/304,977 targets
+  scored 128,511/304,977 targets
+  scored 154,111/304,977 targets
+  scored 179,711/304,977 targets
+  scored 205,311/304,977 targets
+  scored 230,911/304,977 targets
+  scored 256,511/304,977 targets
+  scored 282,111/304,977 targets
+triton: perplexity=23.0352, top1 accuracy=40.8919%
+triton: generation median=1887.62 ms; payload=113,371,904 bytes
+Saved completed evaluation to /home/joshua/Documents/Berkeley/Math 221/Final Project/report/data/model_evaluation.json

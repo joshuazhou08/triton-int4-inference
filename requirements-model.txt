@@ -1,0 +1,4 @@
+-r requirements-kernel.txt
+transformers==4.53.3
+huggingface-hub==0.34.3
+pyarrow==20.0.0

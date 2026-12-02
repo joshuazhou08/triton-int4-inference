@@ -1,0 +1,1993 @@
+{
+  "gpu": "NVIDIA GeForce RTX 4060 Laptop GPU",
+  "torch": "2.8.0+cu128",
+  "triton": "3.4.0",
+  "source_sha256": "50b6dbed1a3b8e932555858155de83823f1d695cc25525122cd53ccf628f364e",
+  "method": "Single tuning sweep; median of 10 CUDA graph replay-average samples, rep=10ms. All timed candidates passed atol=rtol=2e-3; resource-limit rejections are recorded without timing. Selection on these cases is not independent validation.",
+  "records": [
+    {
+      "batch": 1,
+      "out_features": 256,
+      "in_features": 512,
+      "kind": "gemm",
+      "config": [
+        16,
+        64,
+        128,
+        4
+      ],
+      "median_us": 5.170100867146194,
+      "registers": 96,
+      "spills": 0
+    },
+    {
+      "batch": 1,
+      "out_features": 256,
+      "in_features": 512,
+      "kind": "gemv",
+      "config": [
+        4,
+        8
+      ],
+      "median_us": 2.467628837246256,
+      "registers": 37,
+      "spills": 0
+    },
+    {
+      "batch": 1,
+      "out_features": 256,
+      "in_features": 512,
+      "kind": "gemv",
+      "config": [
+        1,
+        8
+      ],
+      "median_us": 3.6367303651312124,
+      "registers": 28,
+      "spills": 0
+    },
+    {
+      "batch": 1,
+      "out_features": 256,
+      "in_features": 512,
+      "kind": "gemm",
+      "config": [
+        16,
+        32,
+        64,
+        4
+      ],
+      "median_us": 3.473568488569821,
+      "registers": 78,
+      "spills": 0
+    },
+    {
+      "batch": 1,
+      "out_features": 256,
+      "in_features": 512,
+      "kind": "gemv",
+      "config": [
+        2,
+        8
+      ],
+      "median_us": 2.9202961811312926,
+      "registers": 28,
+      "spills": 0
+    },
+    {
+      "batch": 1,
+      "out_features": 256,
+      "in_features": 512,
+      "kind": "gemv",
+      "config": [
+        8,
+        4
+      ],
+      "median_us": 3.431298230823718,
+      "registers": 48,
+      "spills": 0
+    },
+    {
+      "batch": 1,
+      "out_features": 256,
+      "in_features": 512,
+      "kind": "gemv",
+      "config": [
+        2,
+        4
+      ],
+      "median_us": 2.6530907912687822,
+      "registers": 38,
+      "spills": 0
+    },
+    {
+      "batch": 1,
+      "out_features": 256,
+      "in_features": 512,
+      "kind": "gemv",
+      "config": [
+        4,
+        4
+      ],
+      "median_us": 2.68212835723107,
+      "registers": 40,
+      "spills": 0
+    },
+    {
+      "batch": 1,
+      "out_features": 256,
+      "in_features": 512,
+      "kind": "gemm",
+      "config": [
+        32,
+        32,
+        128,
+        4
+      ],
+      "median_us": 3.7379623302873575,
+      "registers": 118,
+      "spills": 0
+    },
+    {
+      "batch": 1,
+      "out_features": 256,
+      "in_features": 512,
+      "kind": "gemm",
+      "config": [
+        16,
+        32,
+        256,
+        4
+      ],
+      "rejected": "out of resource: shared memory, Required: 123392, Hardware limit: 101376. Reducing block sizes or `num_stages` may help."
+    },
+    {
+      "batch": 1,
+      "out_features": 256,
+      "in_features": 512,
+      "kind": "gemv",
+      "config": [
+        1,
+        4
+      ],
+      "median_us": 2.696930235901544,
+      "registers": 28,
+      "spills": 0
+    },
+    {
+      "batch": 1,
+      "out_features": 256,
+      "in_features": 512,
+      "kind": "gemm",
+      "config": [
+        16,
+        64,
+        256,
+        4
+      ],
+      "rejected": "out of resource: shared memory, Required: 230400, Hardware limit: 101376. Reducing block sizes or `num_stages` may help."
+    },
+    {
+      "batch": 1,
+      "out_features": 256,
+      "in_features": 512,
+      "kind": "gemv",
+      "config": [
+        8,
+        8
+      ],
+      "median_us": 2.800090333162728,
+      "registers": 40,
+      "spills": 0
+    },
+    {
+      "batch": 1,
+      "out_features": 256,
+      "in_features": 512,
+      "kind": "gemm",
+      "config": [
+        16,
+        32,
+        128,
+        4
+      ],
+      "median_us": 3.157333367400699,
+      "registers": 78,
+      "spills": 0
+    },
+    {
+      "batch": 1,
+      "out_features": 256,
+      "in_features": 512,
+      "kind": "gemm",
+      "config": [
+        32,
+        64,
+        128,
+        4
+      ],
+      "median_us": 6.3963535220124,
+      "registers": 168,
+      "spills": 0
+    },
+    {
+      "batch": 1,
+      "out_features": 256,
+      "in_features": 512,
+      "kind": "gemm",
+      "config": [
+        32,
+        64,
+        256,
+        4
+      ],
+      "rejected": "out of resource: shared memory, Required: 246784, Hardware limit: 101376. Reducing block sizes or `num_stages` may help."
+    },
+    {
+      "batch": 4,
+      "out_features": 256,
+      "in_features": 512,
+      "kind": "gemv",
+      "config": [
+        1,
+        4
+      ],
+      "median_us": 6.908516900069049,
+      "registers": 28,
+      "spills": 0
+    },
+    {
+      "batch": 4,
+      "out_features": 256,
+      "in_features": 512,
+      "kind": "gemv",
+      "config": [
+        1,
+        8
+      ],
+      "median_us": 10.887889320500339,
+      "registers": 28,
+      "spills": 0
+    },
+    {
+      "batch": 4,
+      "out_features": 256,
+      "in_features": 512,
+      "kind": "gemv",
+      "config": [
+        4,
+        8
+      ],
+      "median_us": 5.585873986149693,
+      "registers": 37,
+      "spills": 0
+    },
+    {
+      "batch": 4,
+      "out_features": 256,
+      "in_features": 512,
+      "kind": "gemv",
+      "config": [
+        2,
+        8
+      ],
+      "median_us": 7.069892512110179,
+      "registers": 28,
+      "spills": 0
+    },
+    {
+      "batch": 4,
+      "out_features": 256,
+      "in_features": 512,
+      "kind": "gemv",
+      "config": [
+        8,
+        4
+      ],
+      "median_us": 7.512020939604191,
+      "registers": 48,
+      "spills": 0
+    },
+    {
+      "batch": 4,
+      "out_features": 256,
+      "in_features": 512,
+      "kind": "gemv",
+      "config": [
+        4,
+        4
+      ],
+      "median_us": 5.832893971851151,
+      "registers": 40,
+      "spills": 0
+    },
+    {
+      "batch": 4,
+      "out_features": 256,
+      "in_features": 512,
+      "kind": "gemm",
+      "config": [
+        16,
+        32,
+        64,
+        4
+      ],
+      "median_us": 3.081373362840034,
+      "registers": 78,
+      "spills": 0
+    },
+    {
+      "batch": 4,
+      "out_features": 256,
+      "in_features": 512,
+      "kind": "gemm",
+      "config": [
+        32,
+        32,
+        128,
+        4
+      ],
+      "median_us": 3.350199457587,
+      "registers": 118,
+      "spills": 0
+    },
+    {
+      "batch": 4,
+      "out_features": 256,
+      "in_features": 512,
+      "kind": "gemm",
+      "config": [
+        16,
+        32,
+        128,
+        4
+      ],
+      "median_us": 2.841258684794108,
+      "registers": 78,
+      "spills": 0
+    },
+    {
+      "batch": 4,
+      "out_features": 256,
+      "in_features": 512,
+      "kind": "gemm",
+      "config": [
+        16,
+        32,
+        256,
+        4
+      ],
+      "rejected": "out of resource: shared memory, Required: 123392, Hardware limit: 101376. Reducing block sizes or `num_stages` may help."
+    },
+    {
+      "batch": 4,
+      "out_features": 256,
+      "in_features": 512,
+      "kind": "gemm",
+      "config": [
+        32,
+        64,
+        256,
+        4
+      ],
+      "rejected": "out of resource: shared memory, Required: 246784, Hardware limit: 101376. Reducing block sizes or `num_stages` may help."
+    },
+    {
+      "batch": 4,
+      "out_features": 256,
+      "in_features": 512,
+      "kind": "gemm",
+      "config": [
+        32,
+        64,
+        128,
+        4
+      ],
+      "median_us": 6.202482629096371,
+      "registers": 168,
+      "spills": 0
+    },
+    {
+      "batch": 4,
+      "out_features": 256,
+      "in_features": 512,
+      "kind": "gemv",
+      "config": [
+        8,
+        8
+      ],
+      "median_us": 5.6151210606753175,
+      "registers": 40,
+      "spills": 0
+    },
+    {
+      "batch": 4,
+      "out_features": 256,
+      "in_features": 512,
+      "kind": "gemv",
+      "config": [
+        2,
+        4
+      ],
+      "median_us": 5.487274487813314,
+      "registers": 38,
+      "spills": 0
+    },
+    {
+      "batch": 4,
+      "out_features": 256,
+      "in_features": 512,
+      "kind": "gemm",
+      "config": [
+        16,
+        64,
+        256,
+        4
+      ],
+      "rejected": "out of resource: shared memory, Required: 230400, Hardware limit: 101376. Reducing block sizes or `num_stages` may help."
+    },
+    {
+      "batch": 4,
+      "out_features": 256,
+      "in_features": 512,
+      "kind": "gemm",
+      "config": [
+        16,
+        64,
+        128,
+        4
+      ],
+      "median_us": 5.08379403168593,
+      "registers": 96,
+      "spills": 0
+    },
+    {
+      "batch": 16,
+      "out_features": 256,
+      "in_features": 512,
+      "kind": "gemm",
+      "config": [
+        16,
+        64,
+        256,
+        4
+      ],
+      "rejected": "out of resource: shared memory, Required: 230400, Hardware limit: 101376. Reducing block sizes or `num_stages` may help."
+    },
+    {
+      "batch": 16,
+      "out_features": 256,
+      "in_features": 512,
+      "kind": "gemm",
+      "config": [
+        16,
+        32,
+        128,
+        4
+      ],
+      "median_us": 3.034485693700008,
+      "registers": 79,
+      "spills": 0
+    },
+    {
+      "batch": 16,
+      "out_features": 256,
+      "in_features": 512,
+      "kind": "gemm",
+      "config": [
+        32,
+        64,
+        256,
+        4
+      ],
+      "rejected": "out of resource: shared memory, Required: 246784, Hardware limit: 101376. Reducing block sizes or `num_stages` may help."
+    },
+    {
+      "batch": 16,
+      "out_features": 256,
+      "in_features": 512,
+      "kind": "gemm",
+      "config": [
+        32,
+        32,
+        128,
+        4
+      ],
+      "median_us": 3.530123278538599,
+      "registers": 118,
+      "spills": 0
+    },
+    {
+      "batch": 16,
+      "out_features": 256,
+      "in_features": 512,
+      "kind": "gemm",
+      "config": [
+        16,
+        64,
+        128,
+        4
+      ],
+      "median_us": 5.128465365835173,
+      "registers": 128,
+      "spills": 0
+    },
+    {
+      "batch": 16,
+      "out_features": 256,
+      "in_features": 512,
+      "kind": "gemm",
+      "config": [
+        16,
+        32,
+        256,
+        4
+      ],
+      "rejected": "out of resource: shared memory, Required: 123392, Hardware limit: 101376. Reducing block sizes or `num_stages` may help."
+    },
+    {
+      "batch": 16,
+      "out_features": 256,
+      "in_features": 512,
+      "kind": "gemm",
+      "config": [
+        16,
+        32,
+        64,
+        4
+      ],
+      "median_us": 3.2235520680745444,
+      "registers": 78,
+      "spills": 0
+    },
+    {
+      "batch": 16,
+      "out_features": 256,
+      "in_features": 512,
+      "kind": "gemm",
+      "config": [
+        32,
+        64,
+        128,
+        4
+      ],
+      "median_us": 6.427030147583673,
+      "registers": 168,
+      "spills": 0
+    },
+    {
+      "batch": 64,
+      "out_features": 256,
+      "in_features": 512,
+      "kind": "gemm",
+      "config": [
+        32,
+        64,
+        128,
+        4
+      ],
+      "median_us": 6.6211838722229,
+      "registers": 168,
+      "spills": 0
+    },
+    {
+      "batch": 64,
+      "out_features": 256,
+      "in_features": 512,
+      "kind": "gemm",
+      "config": [
+        16,
+        32,
+        256,
+        4
+      ],
+      "rejected": "out of resource: shared memory, Required: 123392, Hardware limit: 101376. Reducing block sizes or `num_stages` may help."
+    },
+    {
+      "batch": 64,
+      "out_features": 256,
+      "in_features": 512,
+      "kind": "gemm",
+      "config": [
+        32,
+        64,
+        256,
+        4
+      ],
+      "rejected": "out of resource: shared memory, Required: 246784, Hardware limit: 101376. Reducing block sizes or `num_stages` may help."
+    },
+    {
+      "batch": 64,
+      "out_features": 256,
+      "in_features": 512,
+      "kind": "gemm",
+      "config": [
+        16,
+        64,
+        256,
+        4
+      ],
+      "rejected": "out of resource: shared memory, Required: 230400, Hardware limit: 101376. Reducing block sizes or `num_stages` may help."
+    },
+    {
+      "batch": 64,
+      "out_features": 256,
+      "in_features": 512,
+      "kind": "gemm",
+      "config": [
+        32,
+        32,
+        128,
+        4
+      ],
+      "median_us": 3.9090086584505825,
+      "registers": 118,
+      "spills": 0
+    },
+    {
+      "batch": 64,
+      "out_features": 256,
+      "in_features": 512,
+      "kind": "gemm",
+      "config": [
+        16,
+        32,
+        128,
+        4
+      ],
+      "median_us": 4.508910507991396,
+      "registers": 79,
+      "spills": 0
+    },
+    {
+      "batch": 64,
+      "out_features": 256,
+      "in_features": 512,
+      "kind": "gemm",
+      "config": [
+        16,
+        64,
+        128,
+        4
+      ],
+      "median_us": 5.208618640899658,
+      "registers": 128,
+      "spills": 0
+    },
+    {
+      "batch": 64,
+      "out_features": 256,
+      "in_features": 512,
+      "kind": "gemm",
+      "config": [
+        16,
+        32,
+        64,
+        4
+      ],
+      "median_us": 4.675333284669453,
+      "registers": 78,
+      "spills": 0
+    },
+    {
+      "batch": 1,
+      "out_features": 1024,
+      "in_features": 1024,
+      "kind": "gemm",
+      "config": [
+        32,
+        64,
+        256,
+        4
+      ],
+      "rejected": "out of resource: shared memory, Required: 246784, Hardware limit: 101376. Reducing block sizes or `num_stages` may help."
+    },
+    {
+      "batch": 1,
+      "out_features": 1024,
+      "in_features": 1024,
+      "kind": "gemm",
+      "config": [
+        16,
+        32,
+        256,
+        4
+      ],
+      "rejected": "out of resource: shared memory, Required: 123392, Hardware limit: 101376. Reducing block sizes or `num_stages` may help."
+    },
+    {
+      "batch": 1,
+      "out_features": 1024,
+      "in_features": 1024,
+      "kind": "gemv",
+      "config": [
+        4,
+        4
+      ],
+      "median_us": 12.58188391488696,
+      "registers": 48,
+      "spills": 0
+    },
+    {
+      "batch": 1,
+      "out_features": 1024,
+      "in_features": 1024,
+      "kind": "gemm",
+      "config": [
+        16,
+        64,
+        256,
+        4
+      ],
+      "rejected": "out of resource: shared memory, Required: 230400, Hardware limit: 101376. Reducing block sizes or `num_stages` may help."
+    },
+    {
+      "batch": 1,
+      "out_features": 1024,
+      "in_features": 1024,
+      "kind": "gemv",
+      "config": [
+        2,
+        4
+      ],
+      "median_us": 9.688275641408461,
+      "registers": 40,
+      "spills": 0
+    },
+    {
+      "batch": 1,
+      "out_features": 1024,
+      "in_features": 1024,
+      "kind": "gemv",
+      "config": [
+        1,
+        8
+      ],
+      "median_us": 13.14952532450358,
+      "registers": 31,
+      "spills": 0
+    },
+    {
+      "batch": 1,
+      "out_features": 1024,
+      "in_features": 1024,
+      "kind": "gemm",
+      "config": [
+        32,
+        32,
+        128,
+        4
+      ],
+      "median_us": 10.357717728020411,
+      "registers": 92,
+      "spills": 0
+    },
+    {
+      "batch": 1,
+      "out_features": 1024,
+      "in_features": 1024,
+      "kind": "gemv",
+      "config": [
+        4,
+        8
+      ],
+      "median_us": 9.637963427646266,
+      "registers": 40,
+      "spills": 0
+    },
+    {
+      "batch": 1,
+      "out_features": 1024,
+      "in_features": 1024,
+      "kind": "gemm",
+      "config": [
+        16,
+        32,
+        64,
+        4
+      ],
+      "median_us": 7.948454006298167,
+      "registers": 64,
+      "spills": 0
+    },
+    {
+      "batch": 1,
+      "out_features": 1024,
+      "in_features": 1024,
+      "kind": "gemv",
+      "config": [
+        2,
+        8
+      ],
+      "median_us": 10.645837608597722,
+      "registers": 38,
+      "spills": 0
+    },
+    {
+      "batch": 1,
+      "out_features": 1024,
+      "in_features": 1024,
+      "kind": "gemm",
+      "config": [
+        16,
+        32,
+        128,
+        4
+      ],
+      "median_us": 8.44378032527127,
+      "registers": 80,
+      "spills": 0
+    },
+    {
+      "batch": 1,
+      "out_features": 1024,
+      "in_features": 1024,
+      "kind": "gemv",
+      "config": [
+        1,
+        4
+      ],
+      "median_us": 9.987235399494542,
+      "registers": 38,
+      "spills": 0
+    },
+    {
+      "batch": 1,
+      "out_features": 1024,
+      "in_features": 1024,
+      "kind": "gemv",
+      "config": [
+        8,
+        8
+      ],
+      "median_us": 13.521204712570356,
+      "registers": 48,
+      "spills": 0
+    },
+    {
+      "batch": 1,
+      "out_features": 1024,
+      "in_features": 1024,
+      "kind": "gemv",
+      "config": [
+        8,
+        4
+      ],
+      "median_us": 13.198634465535482,
+      "registers": 80,
+      "spills": 0
+    },
+    {
+      "batch": 1,
+      "out_features": 1024,
+      "in_features": 1024,
+      "kind": "gemm",
+      "config": [
+        32,
+        64,
+        128,
+        4
+      ],
+      "median_us": 11.658067113897774,
+      "registers": 168,
+      "spills": 0
+    },
+    {
+      "batch": 1,
+      "out_features": 1024,
+      "in_features": 1024,
+      "kind": "gemm",
+      "config": [
+        16,
+        64,
+        128,
+        4
+      ],
+      "median_us": 9.178682249419545,
+      "registers": 96,
+      "spills": 0
+    },
+    {
+      "batch": 4,
+      "out_features": 1024,
+      "in_features": 1024,
+      "kind": "gemm",
+      "config": [
+        16,
+        64,
+        256,
+        4
+      ],
+      "rejected": "out of resource: shared memory, Required: 230400, Hardware limit: 101376. Reducing block sizes or `num_stages` may help."
+    },
+    {
+      "batch": 4,
+      "out_features": 1024,
+      "in_features": 1024,
+      "kind": "gemv",
+      "config": [
+        4,
+        4
+      ],
+      "median_us": 43.05732744630031,
+      "registers": 48,
+      "spills": 0
+    },
+    {
+      "batch": 4,
+      "out_features": 1024,
+      "in_features": 1024,
+      "kind": "gemm",
+      "config": [
+        32,
+        32,
+        128,
+        4
+      ],
+      "median_us": 8.3134310685994,
+      "registers": 92,
+      "spills": 0
+    },
+    {
+      "batch": 4,
+      "out_features": 1024,
+      "in_features": 1024,
+      "kind": "gemv",
+      "config": [
+        2,
+        8
+      ],
+      "median_us": 33.678405921175546,
+      "registers": 38,
+      "spills": 0
+    },
+    {
+      "batch": 4,
+      "out_features": 1024,
+      "in_features": 1024,
+      "kind": "gemv",
+      "config": [
+        1,
+        8
+      ],
+      "median_us": 48.596040166989724,
+      "registers": 31,
+      "spills": 0
+    },
+    {
+      "batch": 4,
+      "out_features": 1024,
+      "in_features": 1024,
+      "kind": "gemm",
+      "config": [
+        16,
+        32,
+        64,
+        4
+      ],
+      "median_us": 5.841415891956791,
+      "registers": 64,
+      "spills": 0
+    },
+    {
+      "batch": 4,
+      "out_features": 1024,
+      "in_features": 1024,
+      "kind": "gemv",
+      "config": [
+        8,
+        4
+      ],
+      "median_us": 36.401019874193985,
+      "registers": 80,
+      "spills": 0
+    },
+    {
+      "batch": 4,
+      "out_features": 1024,
+      "in_features": 1024,
+      "kind": "gemm",
+      "config": [
+        32,
+        64,
+        256,
+        4
+      ],
+      "rejected": "out of resource: shared memory, Required: 246784, Hardware limit: 101376. Reducing block sizes or `num_stages` may help."
+    },
+    {
+      "batch": 4,
+      "out_features": 1024,
+      "in_features": 1024,
+      "kind": "gemm",
+      "config": [
+        32,
+        64,
+        128,
+        4
+      ],
+      "median_us": 8.34589610899115,
+      "registers": 168,
+      "spills": 0
+    },
+    {
+      "batch": 4,
+      "out_features": 1024,
+      "in_features": 1024,
+      "kind": "gemm",
+      "config": [
+        16,
+        64,
+        128,
+        4
+      ],
+      "median_us": 6.741921419859558,
+      "registers": 96,
+      "spills": 0
+    },
+    {
+      "batch": 4,
+      "out_features": 1024,
+      "in_features": 1024,
+      "kind": "gemv",
+      "config": [
+        8,
+        8
+      ],
+      "median_us": 47.95028890630856,
+      "registers": 48,
+      "spills": 0
+    },
+    {
+      "batch": 4,
+      "out_features": 1024,
+      "in_features": 1024,
+      "kind": "gemv",
+      "config": [
+        1,
+        4
+      ],
+      "median_us": 33.786666889985405,
+      "registers": 38,
+      "spills": 0
+    },
+    {
+      "batch": 4,
+      "out_features": 1024,
+      "in_features": 1024,
+      "kind": "gemv",
+      "config": [
+        2,
+        4
+      ],
+      "median_us": 30.22249014872425,
+      "registers": 40,
+      "spills": 0
+    },
+    {
+      "batch": 4,
+      "out_features": 1024,
+      "in_features": 1024,
+      "kind": "gemm",
+      "config": [
+        16,
+        32,
+        256,
+        4
+      ],
+      "rejected": "out of resource: shared memory, Required: 123392, Hardware limit: 101376. Reducing block sizes or `num_stages` may help."
+    },
+    {
+      "batch": 4,
+      "out_features": 1024,
+      "in_features": 1024,
+      "kind": "gemm",
+      "config": [
+        16,
+        32,
+        128,
+        4
+      ],
+      "median_us": 6.0901051335290495,
+      "registers": 80,
+      "spills": 0
+    },
+    {
+      "batch": 4,
+      "out_features": 1024,
+      "in_features": 1024,
+      "kind": "gemv",
+      "config": [
+        4,
+        8
+      ],
+      "median_us": 29.863183769470748,
+      "registers": 40,
+      "spills": 0
+    },
+    {
+      "batch": 16,
+      "out_features": 1024,
+      "in_features": 1024,
+      "kind": "gemm",
+      "config": [
+        32,
+        32,
+        128,
+        4
+      ],
+      "median_us": 7.251957090952064,
+      "registers": 96,
+      "spills": 0
+    },
+    {
+      "batch": 16,
+      "out_features": 1024,
+      "in_features": 1024,
+      "kind": "gemm",
+      "config": [
+        16,
+        64,
+        128,
+        4
+      ],
+      "median_us": 6.258398050833138,
+      "registers": 128,
+      "spills": 0
+    },
+    {
+      "batch": 16,
+      "out_features": 1024,
+      "in_features": 1024,
+      "kind": "gemm",
+      "config": [
+        16,
+        64,
+        256,
+        4
+      ],
+      "rejected": "out of resource: shared memory, Required: 230400, Hardware limit: 101376. Reducing block sizes or `num_stages` may help."
+    },
+    {
+      "batch": 16,
+      "out_features": 1024,
+      "in_features": 1024,
+      "kind": "gemm",
+      "config": [
+        16,
+        32,
+        256,
+        4
+      ],
+      "rejected": "out of resource: shared memory, Required: 123392, Hardware limit: 101376. Reducing block sizes or `num_stages` may help."
+    },
+    {
+      "batch": 16,
+      "out_features": 1024,
+      "in_features": 1024,
+      "kind": "gemm",
+      "config": [
+        32,
+        64,
+        256,
+        4
+      ],
+      "rejected": "out of resource: shared memory, Required: 246784, Hardware limit: 101376. Reducing block sizes or `num_stages` may help."
+    },
+    {
+      "batch": 16,
+      "out_features": 1024,
+      "in_features": 1024,
+      "kind": "gemm",
+      "config": [
+        16,
+        32,
+        128,
+        4
+      ],
+      "median_us": 8.443077023212727,
+      "registers": 80,
+      "spills": 0
+    },
+    {
+      "batch": 16,
+      "out_features": 1024,
+      "in_features": 1024,
+      "kind": "gemm",
+      "config": [
+        16,
+        32,
+        64,
+        4
+      ],
+      "median_us": 8.135569672430716,
+      "registers": 64,
+      "spills": 0
+    },
+    {
+      "batch": 16,
+      "out_features": 1024,
+      "in_features": 1024,
+      "kind": "gemm",
+      "config": [
+        32,
+        64,
+        128,
+        4
+      ],
+      "median_us": 11.401634062490157,
+      "registers": 168,
+      "spills": 0
+    },
+    {
+      "batch": 64,
+      "out_features": 1024,
+      "in_features": 1024,
+      "kind": "gemm",
+      "config": [
+        16,
+        64,
+        256,
+        4
+      ],
+      "rejected": "out of resource: shared memory, Required: 230400, Hardware limit: 101376. Reducing block sizes or `num_stages` may help."
+    },
+    {
+      "batch": 64,
+      "out_features": 1024,
+      "in_features": 1024,
+      "kind": "gemm",
+      "config": [
+        16,
+        64,
+        128,
+        4
+      ],
+      "median_us": 21.061887373202634,
+      "registers": 128,
+      "spills": 0
+    },
+    {
+      "batch": 64,
+      "out_features": 1024,
+      "in_features": 1024,
+      "kind": "gemm",
+      "config": [
+        16,
+        32,
+        64,
+        4
+      ],
+      "median_us": 18.30615419330019,
+      "registers": 64,
+      "spills": 0
+    },
+    {
+      "batch": 64,
+      "out_features": 1024,
+      "in_features": 1024,
+      "kind": "gemm",
+      "config": [
+        16,
+        32,
+        128,
+        4
+      ],
+      "median_us": 21.107612816819,
+      "registers": 80,
+      "spills": 0
+    },
+    {
+      "batch": 64,
+      "out_features": 1024,
+      "in_features": 1024,
+      "kind": "gemm",
+      "config": [
+        32,
+        64,
+        256,
+        4
+      ],
+      "rejected": "out of resource: shared memory, Required: 246784, Hardware limit: 101376. Reducing block sizes or `num_stages` may help."
+    },
+    {
+      "batch": 64,
+      "out_features": 1024,
+      "in_features": 1024,
+      "kind": "gemm",
+      "config": [
+        32,
+        64,
+        128,
+        4
+      ],
+      "median_us": 17.09021249384742,
+      "registers": 168,
+      "spills": 0
+    },
+    {
+      "batch": 64,
+      "out_features": 1024,
+      "in_features": 1024,
+      "kind": "gemm",
+      "config": [
+        16,
+        32,
+        256,
+        4
+      ],
+      "rejected": "out of resource: shared memory, Required: 123392, Hardware limit: 101376. Reducing block sizes or `num_stages` may help."
+    },
+    {
+      "batch": 64,
+      "out_features": 1024,
+      "in_features": 1024,
+      "kind": "gemm",
+      "config": [
+        32,
+        32,
+        128,
+        4
+      ],
+      "median_us": 13.974561108102044,
+      "registers": 113,
+      "spills": 0
+    },
+    {
+      "batch": 1,
+      "out_features": 4096,
+      "in_features": 4096,
+      "kind": "gemm",
+      "config": [
+        16,
+        32,
+        256,
+        4
+      ],
+      "rejected": "out of resource: shared memory, Required: 123392, Hardware limit: 101376. Reducing block sizes or `num_stages` may help."
+    },
+    {
+      "batch": 1,
+      "out_features": 4096,
+      "in_features": 4096,
+      "kind": "gemv",
+      "config": [
+        4,
+        4
+      ],
+      "median_us": 228.4710684487986,
+      "registers": 168,
+      "spills": 0
+    },
+    {
+      "batch": 1,
+      "out_features": 4096,
+      "in_features": 4096,
+      "kind": "gemm",
+      "config": [
+        16,
+        64,
+        256,
+        4
+      ],
+      "rejected": "out of resource: shared memory, Required: 230400, Hardware limit: 101376. Reducing block sizes or `num_stages` may help."
+    },
+    {
+      "batch": 1,
+      "out_features": 4096,
+      "in_features": 4096,
+      "kind": "gemv",
+      "config": [
+        2,
+        8
+      ],
+      "median_us": 155.3574059460614,
+      "registers": 48,
+      "spills": 0
+    },
+    {
+      "batch": 1,
+      "out_features": 4096,
+      "in_features": 4096,
+      "kind": "gemv",
+      "config": [
+        1,
+        4
+      ],
+      "median_us": 160.28294437809993,
+      "registers": 48,
+      "spills": 0
+    },
+    {
+      "batch": 1,
+      "out_features": 4096,
+      "in_features": 4096,
+      "kind": "gemm",
+      "config": [
+        16,
+        64,
+        128,
+        4
+      ],
+      "median_us": 71.49303361271204,
+      "registers": 96,
+      "spills": 0
+    },
+    {
+      "batch": 1,
+      "out_features": 4096,
+      "in_features": 4096,
+      "kind": "gemv",
+      "config": [
+        8,
+        4
+      ],
+      "rejected": "out of resource: shared memory, Required: 131200, Hardware limit: 101376. Reducing block sizes or `num_stages` may help."
+    },
+    {
+      "batch": 1,
+      "out_features": 4096,
+      "in_features": 4096,
+      "kind": "gemv",
+      "config": [
+        1,
+        8
+      ],
+      "median_us": 143.18933390607737,
+      "registers": 40,
+      "spills": 0
+    },
+    {
+      "batch": 1,
+      "out_features": 4096,
+      "in_features": 4096,
+      "kind": "gemm",
+      "config": [
+        16,
+        32,
+        128,
+        4
+      ],
+      "median_us": 74.65790155771616,
+      "registers": 80,
+      "spills": 0
+    },
+    {
+      "batch": 1,
+      "out_features": 4096,
+      "in_features": 4096,
+      "kind": "gemm",
+      "config": [
+        32,
+        64,
+        128,
+        4
+      ],
+      "median_us": 87.6764456431071,
+      "registers": 168,
+      "spills": 0
+    },
+    {
+      "batch": 1,
+      "out_features": 4096,
+      "in_features": 4096,
+      "kind": "gemv",
+      "config": [
+        4,
+        8
+      ],
+      "median_us": 186.24650825888423,
+      "registers": 80,
+      "spills": 0
+    },
+    {
+      "batch": 1,
+      "out_features": 4096,
+      "in_features": 4096,
+      "kind": "gemm",
+      "config": [
+        16,
+        32,
+        64,
+        4
+      ],
+      "median_us": 75.70718180748725,
+      "registers": 64,
+      "spills": 0
+    },
+    {
+      "batch": 1,
+      "out_features": 4096,
+      "in_features": 4096,
+      "kind": "gemv",
+      "config": [
+        8,
+        8
+      ],
+      "rejected": "out of resource: shared memory, Required: 131200, Hardware limit: 101376. Reducing block sizes or `num_stages` may help."
+    },
+    {
+      "batch": 1,
+      "out_features": 4096,
+      "in_features": 4096,
+      "kind": "gemv",
+      "config": [
+        2,
+        4
+      ],
+      "median_us": 151.2241045633952,
+      "registers": 80,
+      "spills": 0
+    },
+    {
+      "batch": 1,
+      "out_features": 4096,
+      "in_features": 4096,
+      "kind": "gemm",
+      "config": [
+        32,
+        32,
+        128,
+        4
+      ],
+      "median_us": 79.79022132025824,
+      "registers": 92,
+      "spills": 0
+    },
+    {
+      "batch": 1,
+      "out_features": 4096,
+      "in_features": 4096,
+      "kind": "gemm",
+      "config": [
+        32,
+        64,
+        256,
+        4
+      ],
+      "rejected": "out of resource: shared memory, Required: 246784, Hardware limit: 101376. Reducing block sizes or `num_stages` may help."
+    },
+    {
+      "batch": 4,
+      "out_features": 4096,
+      "in_features": 4096,
+      "kind": "gemv",
+      "config": [
+        8,
+        4
+      ],
+      "rejected": "out of resource: shared memory, Required: 131200, Hardware limit: 101376. Reducing block sizes or `num_stages` may help."
+    },
+    {
+      "batch": 4,
+      "out_features": 4096,
+      "in_features": 4096,
+      "kind": "gemv",
+      "config": [
+        1,
+        4
+      ],
+      "median_us": 618.1831094953749,
+      "registers": 48,
+      "spills": 0
+    },
+    {
+      "batch": 4,
+      "out_features": 4096,
+      "in_features": 4096,
+      "kind": "gemm",
+      "config": [
+        16,
+        32,
+        128,
+        4
+      ],
+      "median_us": 76.45528846316869,
+      "registers": 80,
+      "spills": 0
+    },
+    {
+      "batch": 4,
+      "out_features": 4096,
+      "in_features": 4096,
+      "kind": "gemv",
+      "config": [
+        2,
+        4
+      ],
+      "median_us": 625.8904567131628,
+      "registers": 80,
+      "spills": 0
+    },
+    {
+      "batch": 4,
+      "out_features": 4096,
+      "in_features": 4096,
+      "kind": "gemm",
+      "config": [
+        32,
+        64,
+        128,
+        4
+      ],
+      "median_us": 88.41697013739383,
+      "registers": 168,
+      "spills": 0
+    },
+    {
+      "batch": 4,
+      "out_features": 4096,
+      "in_features": 4096,
+      "kind": "gemm",
+      "config": [
+        16,
+        64,
+        256,
+        4
+      ],
+      "rejected": "out of resource: shared memory, Required: 230400, Hardware limit: 101376. Reducing block sizes or `num_stages` may help."
+    },
+    {
+      "batch": 4,
+      "out_features": 4096,
+      "in_features": 4096,
+      "kind": "gemm",
+      "config": [
+        16,
+        64,
+        128,
+        4
+      ],
+      "median_us": 70.68701272600153,
+      "registers": 96,
+      "spills": 0
+    },
+    {
+      "batch": 4,
+      "out_features": 4096,
+      "in_features": 4096,
+      "kind": "gemv",
+      "config": [
+        8,
+        8
+      ],
+      "rejected": "out of resource: shared memory, Required: 131200, Hardware limit: 101376. Reducing block sizes or `num_stages` may help."
+    },
+    {
+      "batch": 4,
+      "out_features": 4096,
+      "in_features": 4096,
+      "kind": "gemv",
+      "config": [
+        4,
+        8
+      ],
+      "median_us": 736.8029247630726,
+      "registers": 80,
+      "spills": 0
+    },
+    {
+      "batch": 4,
+      "out_features": 4096,
+      "in_features": 4096,
+      "kind": "gemv",
+      "config": [
+        1,
+        8
+      ],
+      "median_us": 544.6981950239702,
+      "registers": 40,
+      "spills": 0
+    },
+    {
+      "batch": 4,
+      "out_features": 4096,
+      "in_features": 4096,
+      "kind": "gemm",
+      "config": [
+        16,
+        32,
+        256,
+        4
+      ],
+      "rejected": "out of resource: shared memory, Required: 123392, Hardware limit: 101376. Reducing block sizes or `num_stages` may help."
+    },
+    {
+      "batch": 4,
+      "out_features": 4096,
+      "in_features": 4096,
+      "kind": "gemv",
+      "config": [
+        4,
+        4
+      ],
+      "median_us": 730.7562828063965,
+      "registers": 168,
+      "spills": 0
+    },
+    {
+      "batch": 4,
+      "out_features": 4096,
+      "in_features": 4096,
+      "kind": "gemm",
+      "config": [
+        32,
+        64,
+        256,
+        4
+      ],
+      "rejected": "out of resource: shared memory, Required: 246784, Hardware limit: 101376. Reducing block sizes or `num_stages` may help."
+    },
+    {
+      "batch": 4,
+      "out_features": 4096,
+      "in_features": 4096,
+      "kind": "gemm",
+      "config": [
+        16,
+        32,
+        64,
+        4
+      ],
+      "median_us": 77.13403293793213,
+      "registers": 64,
+      "spills": 0
+    },
+    {
+      "batch": 4,
+      "out_features": 4096,
+      "in_features": 4096,
+      "kind": "gemv",
+      "config": [
+        2,
+        8
+      ],
+      "median_us": 641.3784393897424,
+      "registers": 48,
+      "spills": 0
+    },
+    {
+      "batch": 4,
+      "out_features": 4096,
+      "in_features": 4096,
+      "kind": "gemm",
+      "config": [
+        32,
+        32,
+        128,
+        4
+      ],
+      "median_us": 93.16977858543396,
+      "registers": 92,
+      "spills": 0
+    },
+    {
+      "batch": 16,
+      "out_features": 4096,
+      "in_features": 4096,
+      "kind": "gemm",
+      "config": [
+        32,
+        64,
+        128,
+        4
+      ],
+      "median_us": 73.79862028976966,
+      "registers": 168,
+      "spills": 0
+    },
+    {
+      "batch": 16,
+      "out_features": 4096,
+      "in_features": 4096,
+      "kind": "gemm",
+      "config": [
+        16,
+        32,
+        64,
+        4
+      ],
+      "median_us": 84.56334956856662,
+      "registers": 64,
+      "spills": 0
+    },
+    {
+      "batch": 16,
+      "out_features": 4096,
+      "in_features": 4096,
+      "kind": "gemm",
+      "config": [
+        32,
+        64,
+        256,
+        4
+      ],
+      "rejected": "out of resource: shared memory, Required: 246784, Hardware limit: 101376. Reducing block sizes or `num_stages` may help."
+    },
+    {
+      "batch": 16,
+      "out_features": 4096,
+      "in_features": 4096,
+      "kind": "gemm",
+      "config": [
+        16,
+        32,
+        256,
+        4
+      ],
+      "rejected": "out of resource: shared memory, Required: 123392, Hardware limit: 101376. Reducing block sizes or `num_stages` may help."
+    },
+    {
+      "batch": 16,
+      "out_features": 4096,
+      "in_features": 4096,
+      "kind": "gemm",
+      "config": [
+        16,
+        32,
+        128,
+        4
+      ],
+      "median_us": 78.35547820381495,
+      "registers": 80,
+      "spills": 0
+    },
+    {
+      "batch": 16,
+      "out_features": 4096,
+      "in_features": 4096,
+      "kind": "gemm",
+      "config": [
+        16,
+        64,
+        256,
+        4
+      ],
+      "rejected": "out of resource: shared memory, Required: 230400, Hardware limit: 101376. Reducing block sizes or `num_stages` may help."
+    },
+    {
+      "batch": 16,
+      "out_features": 4096,
+      "in_features": 4096,
+      "kind": "gemm",
+      "config": [
+        32,
+        32,
+        128,
+        4
+      ],
+      "median_us": 102.3468701344616,
+      "registers": 96,
+      "spills": 0
+    },
+    {
+      "batch": 16,
+      "out_features": 4096,
+      "in_features": 4096,
+      "kind": "gemm",
+      "config": [
+        16,
+        64,
+        128,
+        4
+      ],
+      "median_us": 73.488828431757,
+      "registers": 127,
+      "spills": 0
+    },
+    {
+      "batch": 64,
+      "out_features": 4096,
+      "in_features": 4096,
+      "kind": "gemm",
+      "config": [
+        16,
+        64,
+        128,
+        4
+      ],
+      "median_us": 282.7562198304293,
+      "registers": 127,
+      "spills": 0
+    },
+    {
+      "batch": 64,
+      "out_features": 4096,
+      "in_features": 4096,
+      "kind": "gemm",
+      "config": [
+        32,
+        32,
+        128,
+        4
+      ],
+      "median_us": 132.78080224990845,
+      "registers": 113,
+      "spills": 0
+    },
+    {
+      "batch": 64,
+      "out_features": 4096,
+      "in_features": 4096,
+      "kind": "gemm",
+      "config": [
+        16,
+        32,
+        64,
+        4
+      ],
+      "median_us": 304.26904890272357,
+      "registers": 64,
+      "spills": 0
+    },
+    {
+      "batch": 64,
+      "out_features": 4096,
+      "in_features": 4096,
+      "kind": "gemm",
+      "config": [
+        16,
+        32,
+        256,
+        4
+      ],
+      "rejected": "out of resource: shared memory, Required: 123392, Hardware limit: 101376. Reducing block sizes or `num_stages` may help."
+    },
+    {
+      "batch": 64,
+      "out_features": 4096,
+      "in_features": 4096,
+      "kind": "gemm",
+      "config": [
+        16,
+        32,
+        128,
+        4
+      ],
+      "median_us": 288.5688940684,
+      "registers": 80,
+      "spills": 0
+    },
+    {
+      "batch": 64,
+      "out_features": 4096,
+      "in_features": 4096,
+      "kind": "gemm",
+      "config": [
+        32,
+        64,
+        256,
+        4
+      ],
+      "rejected": "out of resource: shared memory, Required: 246784, Hardware limit: 101376. Reducing block sizes or `num_stages` may help."
+    },
+    {
+      "batch": 64,
+      "out_features": 4096,
+      "in_features": 4096,
+      "kind": "gemm",
+      "config": [
+        16,
+        64,
+        256,
+        4
+      ],
+      "rejected": "out of resource: shared memory, Required: 230400, Hardware limit: 101376. Reducing block sizes or `num_stages` may help."
+    },
+    {
+      "batch": 64,
+      "out_features": 4096,
+      "in_features": 4096,
+      "kind": "gemm",
+      "config": [
+        32,
+        64,
+        128,
+        4
+      ],
+      "median_us": 188.433161648837,
+      "registers": 168,
+      "spills": 0
+    }
+  ]
+}

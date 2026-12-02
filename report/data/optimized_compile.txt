@@ -1,0 +1,4 @@
+Compiled sm_80: M=4, N=256, K=512, G=128, bias=True
+Compiled sm_80: M=17, N=35, K=65, G=3, bias=False
+Compiled sm_80: M=1, N=1, K=1, G=1, bias=True
+Compilation only: no GPU execution or timing was performed.

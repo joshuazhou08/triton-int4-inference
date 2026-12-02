@@ -1,0 +1,130 @@
+\section{Real-model quality, latency, and memory}
+\subsection{Model and evaluation protocol}
+We integrated the packed kernel into the pretrained
+\href{https://huggingface.co/HuggingFaceTB/SmolLM2-135M}{SmolLM2-135M base model},
+a 30-layer Llama-architecture language model. The model and tokenizer revision is
+\href{https://huggingface.co/HuggingFaceTB/SmolLM2-135M/tree/93efa2f097d58c2a74874c7e644dbc9b0cee75a2}{\texttt{93efa2f0}} (full hash in the raw data). The checkpoint declares BF16;
+our baseline casts it to FP16, matching the current kernel's supported dtype.
+This is a comparison with that FP16 baseline, not a separate BF16 study.
+
+We replace all \ModelLayers\ attention and MLP linear projections beneath
+\path{model.layers}, using the existing symmetric quantizer with group size
+128. Embeddings, the tied output head, normalization, attention, and the KV
+cache remain floating point. The intermediate width is 1536 and hidden width
+is 576; the final group may be partial. There is no activation quantization,
+calibration, offset correction, or outlier handling. Three paths are evaluated:
+original FP16, INT4 weights reconstructed once into FP16 for PyTorch linear
+(``INT4 decoded''), and packed INT4 with our Triton kernel. The decoded control
+separates quantization effects from kernel arithmetic and integration effects.
+
+Data are the complete
+\href{https://huggingface.co/datasets/Salesforce/wikitext}{WikiText-2 raw test split},
+at dataset revision \href{https://huggingface.co/datasets/Salesforce/wikitext/tree/b08601e04326c79dfdd32d625aee71d232d685c3}{\texttt{b08601e}} (full hash in the raw data).
+Rows are joined with two newlines and tokenized without added special tokens.
+The resulting 304,978 tokens yield \ModelTokens\ scored next-token targets.
+Overlapping windows have length 1024 and stride 512; every target after the
+first token is counted exactly once, including the partial final window.
+Each window resets model state and uses no KV cache. The score is
+\[
+\mathrm{PPL}=\exp\!\left(-\frac{1}{T-1}\sum_{t=1}^{T-1}
+\log p(x_t\mid\text{available window context})\right).
+\]
+Lower perplexity means better predictive likelihood. Next-token accuracy is
+the fraction of targets matching the model's highest-probability token; it is
+not a downstream reasoning or instruction-following score. Context length,
+tokenizer, and text preparation affect these metrics, so our values should
+not be compared directly with differently configured published evaluations.
+The sliding-window approach follows the
+\href{https://huggingface.co/docs/transformers/perplexity}{Transformers perplexity guide}.
+
+\subsection{Results and interpretation}
+Table~\ref{tab:model} gives the complete-model comparison. Perplexity rises
+from \ModelFpPpl\ to \ModelIntPpl, an increase of \ModelPplIncrease\%, and
+next-token accuracy drops by \ModelAccuracyDrop\ percentage points.
+This is a substantial quality loss on this model and corpus. It is not a
+\ModelPplIncrease\% loss of task accuracy.
+
+\begin{table}[htbp]
+\centering\small
+\begin{tabular}{lrrrrr}
+\toprule
+Path & PPL & Top-1 (\%) & Payload (MiB) & Decode (ms/token) & Total (ms) \\
+\midrule
+\input{data/model_rows.tex}
+\end{tabular}
+\caption{Full WikiText-2 test quality and batch-one generation. Payload counts
+unique model parameter/buffer storage, including tied weights only once.
+Decode and total are median synchronized wall times for a 128-token prompt
+and 64 generated tokens. ``INT4 decoded'' stores reconstructed FP16 weights.}
+\label{tab:model}
+\end{table}
+
+The packed and decoded INT4 models agree on their top prediction for
+\ModelDecodedAgreement\% of scored targets. On a sample of 128 token positions
+from the first four windows, their full-vocabulary logits have relative L2
+difference \ModelLogitError\%. This whole-model difference can exceed the
+single-layer kernel differences because small rounding differences propagate
+through many layers. Nevertheless, the nearly identical perplexities of the
+two INT4 paths indicate that quantization, rather than a large additional
+Triton execution error, accounts for the observed quality deterioration.
+
+Generation is \ModelGenerationSlowdown$\times$ slower with the packed kernel
+than with FP16 in this run. Thus the synthetic-layer speedups do not transfer
+to this small model under eager execution. These layer shapes differ from the
+original tuning cases, and the complete loop also includes attention, the
+FP16 output head, cache updates, and Python dispatch. We have not isolated
+their individual contributions, so we cannot assign a measured cause to the
+slowdown from this experiment alone.
+
+The model tensor payload shrinks by \ModelPayloadReduction$\times$, less than
+the roughly $3.7\times$ compression of the replaced weight matrices, because
+unquantized model components remain. Peak PyTorch-allocated GPU memory during
+the measured generation drops from \ModelFpPeak\ to \ModelIntPeak~MiB.
+These are allocator measurements, not total GPU-process or system memory.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{figures/model_evaluation.pdf}
+\caption{Real-model results. Lower perplexity, memory, and latency are better;
+higher next-token accuracy is better. Unlike the layer-only experiments,
+this study shows a quality penalty and a generation slowdown.}
+\end{figure}
+
+\subsection{Timing, validation, and limits}
+Generation uses batch one, a 128-token prompt from the test corpus, and exactly
+64 greedy output tokens with a KV cache. It does not stop early on EOS.
+Prefill predicts the first new token; the decode interval covers the remaining
+63. Each mode receives two warmup trials, then five measurements. Synchronized
+wall times include Python and GPU execution, but exclude tokenization, model
+loading, conversion, compilation, and decoding token IDs into text. No CUDA
+graphs or compiler optimization are applied to the full model. Different
+models may generate different text, while sequence lengths remain fixed.
+
+Modes execute in a fixed order, with one model resident on the GPU at a time.
+Laptop clocks are unlocked and desktop activity is uncontrolled. Memory peaks
+are reset after warmup and releasing unused cached allocations. Conversion
+and quality-evaluation peaks are excluded. Raw timing samples, per-window
+losses, asset hashes, source hashes, and allocator measurements are retained
+in \path{report/data/model_evaluation.json}.
+
+The complete GPU-enabled suite passes all 30 tests with no skips. Four new
+integration tests check target coverage, replacement scope,
+serialization of packed buffers, quantization consistency, and tied-storage
+accounting. The model smoke run checks that all three execution paths support
+quality scoring and cached generation. This experiment covers one small
+pretrained model, one corpus, one group size, and one generation workload;
+it does not establish behavior for larger models or downstream tasks.
+
+\subsection{Reproduction}
+From the project root, with CUDA access:
+\begin{verbatim}
+python -m pip install -r requirements-model.txt
+python -m experiments.fetch_model_data
+python -m experiments.evaluate_model
+python -m experiments.plot_model_evaluation
+\end{verbatim}
+Downloads are pinned, stored under the ignored \path{.cache/model-eval/}
+directory, and use safetensors without remote Python code. Model weights are
+Apache-2.0; the dataset card specifies CC-BY-SA-3.0/GFDL. The evaluation reads
+only the test split and performs no fitting on it. The model's original
+training exposure to this corpus is not audited here.

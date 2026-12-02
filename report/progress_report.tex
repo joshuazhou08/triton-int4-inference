@@ -1,0 +1,452 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,booktabs,graphicx}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[hidelinks]{hyperref}
+\usepackage{microtype}
+\input{data/macros.tex}
+\input{data/benchmark_macros.tex}
+\input{data/optimization_macros.tex}
+\input{data/model_macros.tex}
+\title{Groupwise INT4 Weight Quantization\\\large Implementation and Experimental Progress}
+\author{Math 221 Final Project}
+\date{December 1, 2026}
+
+\begin{document}
+\maketitle
+\begin{abstract}
+We have implemented a custom symmetric groupwise weight quantizer, an
+independent reference using official TorchAO functions, and lossless packing
+of two signed four-bit codes per byte, followed by a fused Triton linear
+kernel. Activations and layer bias remain floating point. Experiments measure
+synthetic-layer numerical error, representation size, GPU latency, and
+pretrained language-model quality and inference performance.
+For a $256\times512$ layer with group size 128,
+packed codes and FP32 scales occupy 69,632 bytes, compared with 262,144 bytes
+for FP16 weights, a $3.765\times$ reduction in tensor payload. Packing preserves
+the quantized codes exactly; quantization itself remains approximate.
+The initial kernel was slower than FP16 in every benchmark case. After
+revising packed loads, reduction tiles, and small-batch dispatch, the current
+kernel is \OptGraphMinInitialSpeedup--\OptGraphMaxInitialSpeedup$\times$ faster
+than the archived kernel in a new side-by-side CUDA graph sweep. It beats
+FP16 in \OptGraphWins/\OptBenchmarkCases\ graph cases; its speedup over FP16
+ranges from \OptGraphMinSpeedup\ to \OptGraphMaxSpeedup$\times$.
+GPU correctness tests pass on the RTX 4060 Laptop GPU. However, replacing
+SmolLM2-135M Transformer projections increases WikiText-2 perplexity from
+\ModelFpPpl\ to \ModelIntPpl\ and makes eager generation
+\ModelGenerationSlowdown$\times$ slower, while reducing model tensor payload
+by \ModelPayloadReduction$\times$. The layer-level improvements therefore do
+not yet establish a favorable model-level tradeoff.
+\end{abstract}
+
+\section{Objective and implemented components}
+For a linear layer, we use the PyTorch weight layout
+\begin{equation}
+W\in\mathbb{R}^{R\times C},\quad X\in\mathbb{R}^{B\times C},
+\qquad Y=XW^T+b,\quad b\in\mathbb{R}^{R}.
+\end{equation}
+The project aims to reduce weight traffic during inference at small batch
+sizes by storing weights in four bits while retaining floating-point
+activations. If weight reads dominate and FP16 weights are read once per
+batch, the weight-only arithmetic intensity is approximately
+$2BRC/(2RC)=B$ FLOP/byte. Ideal four-bit storage changes this to $4B$;
+scale metadata and other traffic reduce that ideal benefit. This is a
+motivation, not a measured speedup.
+
+The following components are implemented in the repository:
+\begin{itemize}
+\item \texttt{quantization/custom\_symmetric.py}: our quantization,
+dequantization, and floating-point linear evaluation.
+\item \texttt{quantization/torchao\_reference.py}: an adapter around official
+TorchAO parameter-selection, quantization, and dequantization functions.
+\item \texttt{quantization/packing.py}: actual packed INT4 storage and
+lossless unpacking, including odd row widths.
+\item \texttt{kernels/triton\_linear.py}: fused packed-weight linear evaluation
+with FP16 activations and FP32 accumulation.
+\item \texttt{examples/}: a custom quantization/packing demo and a numerical
+comparison against TorchAO, plus a kernel correctness demo. These are our
+examples, not official PyTorch examples.
+\item \texttt{tests/}: numerical correctness, edge cases, library comparison,
+exhaustive byte-format tests, and GPU kernel checks.
+\item \texttt{experiments/}: reproducible numerical studies, GPU benchmarks,
+and generation of plots and data tables.
+\end{itemize}
+
+\section{Quantization and the official reference}
+\subsection{Custom symmetric quantization}
+Each output row is partitioned into consecutive groups of at most $G$
+input features. For a nonzero group, the ordinary-range rule is
+\begin{equation}
+s_g=\frac{\max_{i\in g}|w_i|}{7},\qquad
+q_i=\operatorname{clip}\!\left(\operatorname{round}(w_i/s_g),-7,7\right),
+\qquad \widehat w_i=s_gq_i.
+\end{equation}
+The integer code $-8$ is unused by this symmetric baseline. Parameter
+selection and rescaling use FP32; rounding uses ties to even. Zero groups
+use $s_g=1$, and nonzero scales are clamped below by the smallest normal
+FP32 value to avoid scale underflow. Partial groups are supported.
+Ignoring floating-point rounding and underflow effects, the reconstruction
+error satisfies $|w_i-\widehat w_i|\le s_g/2$.
+
+The reconstructed matrix is cast to the activation dtype before ordinary
+floating-point matrix multiplication. The implementation supports FP16,
+BF16, and FP32 and is inference-only. The Python reference evaluation path is
+\[
+W\longrightarrow(q,s)\longrightarrow\widehat W
+\longrightarrow X\widehat W^T+b.
+\]
+It materializes the entire reconstructed matrix. The implemented Triton kernel
+instead unpacks and rescales blocks inside the kernel, as described below.
+
+\subsection{What the TorchAO wrapper does}
+The adapter calls \texttt{choose\_qparams\_affine},
+\texttt{quantize\_affine}, and \texttt{dequantize\_affine} from TorchAO
+0.13.0~\cite{torchao}. It supplies symmetric mapping, block size $(1,G)$,
+FP32 scales, and explicit bounds $[-7,7]$. The wrapper handles layout and
+padding; it does not call our custom quantizer. This is a numerical
+reference configured to match our experiment, not the default packed
+\texttt{Int4WeightOnlyConfig} inference path.
+
+TorchAO retains its FP32 epsilon scale floor, approximately $1.19\times10^{-7}$.
+Our zero-group convention and smaller nonzero scale floor differ, so tiny
+weights can produce different codes. Finite-precision arithmetic near
+rounding thresholds can also produce mismatches for ordinary weights.
+Tests and experiments therefore measure agreement rather than assume it.
+
+\section{Packing: exact codes, approximate weights}
+Packing changes the representation of the integer codes without changing
+their values. For each row and byte index $j$,
+\begin{equation}
+p_j=(q_{2j}\mathbin{\&}15)
+\;\mathbin{|}\;((q_{2j+1}\mathbin{\&}15)\ll4).
+\end{equation}
+The first code occupies the low four bits and the second the high four bits.
+The signed representation is four-bit two's complement: $-8\mapsto\mathtt{0x8}$
+and $-1\mapsto\mathtt{0xF}$. For example, $[-8,7]$ packs to
+\texttt{0x78}. An odd final column uses the low bits of its final byte;
+the unused high bits are zero. The original width is retained as metadata.
+Group boundaries do not introduce additional byte padding.
+
+Unpacking satisfies $\operatorname{unpack}(\operatorname{pack}(q))=q$ exactly.
+This does \emph{not} imply recovery of the original floating-point weights:
+with scale $0.2$, weight $0.27$ quantizes to code $1$, which reconstructs to
+$0.20$ both before and after packing. Packing adds zero error to quantization.
+
+With FP32 group scales, the packed tensor payload is
+\begin{equation}
+S_{\mathrm{packed}}=R\left\lceil\frac C2\right\rceil
++4R\left\lceil\frac CG\right\rceil\quad\text{bytes}.
+\end{equation}
+For dimensions divisible by $2$ and $G$, the FP16-to-packed ratio is
+$2/(1/2+4/G)$. The default layer uses 65,536 code bytes plus 4,096 scale
+bytes. The unpacked INT8 representation with the same scales uses 135,168
+bytes. Counts exclude unchanged bias, Python metadata, allocator overhead,
+and temporary tensors. Since the demos keep several representations for
+comparison, these are not measurements of peak process memory.
+
+\section{CPU numerical-study protocol}
+The initial numerical experiments run on CPU with Python \PythonVersion,
+PyTorch \TorchVersion, and TorchAO \TorchAOVersion, using one PyTorch CPU
+thread. These archived runs were made inside a sandbox without CUDA device
+access. The NVIDIA driver was subsequently confirmed to work outside that
+sandbox, where GPU validation and benchmarking were performed. The CPU
+study's standard synthetic layer has
+$R=256$, $C=512$, and $B=4$. We generate FP16 Gaussian tensors in the order
+$W$, $X$, $b$, scaling $W$ by $1/\sqrt C$. Both quantizers receive identical
+inputs. The baseline uses random seed 221 and $G=128$, matching the demos.
+
+For tensors $A$ and reference $A_0$, we report
+\begin{equation}
+\mathrm{MSE}=\frac{\|A-A_0\|_F^2}{N},\qquad
+E_{\mathrm{rel}}=\frac{\|A-A_0\|_F}{\|A_0\|_F},\qquad
+E_{\max}=\max_i|A_i-A_{0,i}|.
+\end{equation}
+Here $N$ is the number of tensor entries. Metrics are computed in FP32 from
+the FP16 results. Output comparisons
+use the original FP16 linear operation as their reference, not an exact
+real-arithmetic product. Bias is included in the output metric and can
+change its denominator: the baseline custom relative output error without
+bias is \NoBiasError\%, recorded separately in the raw data.
+
+To examine group size, we repeat the experiment for $G\in\{32,64,128,256\}$
+and seeds 221--225 (20 runs). Resetting each seed for every group size
+keeps $W,X,b$ identical across group sizes. Plot bands show observed
+minimum--maximum values across these five seeds; they are not confidence
+intervals. These random layers are not pretrained Transformer weights.
+
+\section{CPU numerical and storage results}
+\subsection{Baseline and agreement with TorchAO}
+Table~\ref{tab:errors} reports the measured seed-221 baseline. The two
+implementations produce \CodeMismatches\ differing codes out of 131,072.
+Similar aggregate reconstruction errors do not imply identical quantized
+weights; the direct custom-versus-TorchAO rows quantify that distinction.
+
+\begin{table}[htbp]
+\centering\small
+\begin{tabular}{lrrr}
+\toprule
+Comparison & MSE & Max. absolute & Relative $L_2$ \\
+\midrule
+\input{data/error_rows.tex}
+\end{tabular}
+\caption{Measured CPU FP16 baseline, $G=128$, seed 221. All output rows include bias.}
+\label{tab:errors}
+\end{table}
+
+\subsection{Group size and storage}
+Figure~\ref{fig:errors} and Table~\ref{tab:sweep} compare group sizes on
+the same five synthetic layers. Smaller groups provide more local scales
+but require more scale metadata. Figure~\ref{fig:storage} displays that
+metadata explicitly rather than treating all four-bit representations as
+exactly one quarter of FP16 storage.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{figures/group_size_error.pdf}
+\caption{Custom quantizer error across five seeds. Lines show means and
+shading shows the observed range. Output error includes floating-point bias.}
+\label{fig:errors}
+\end{figure}
+
+\begin{table}[htbp]
+\centering
+\begin{tabular}{rrrr}
+\toprule
+Group size & Mean weight error & Mean output error & Packed bytes \\
+\midrule
+\input{data/sweep_rows.tex}
+\end{tabular}
+\caption{Mean relative $L_2$ errors over seeds 221--225; packed bytes include scales.}
+\label{tab:sweep}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.95\linewidth]{figures/storage.pdf}
+\caption{Tensor payload for the default layer. The INT8 bar uses $G=128$;
+each INT4 bar uses its labeled group size. Weight/code bytes and FP32
+scales are shown separately. These are representation sizes, not peak memory.}
+\label{fig:storage}
+\end{figure}
+
+\subsection{Packing and correctness checks}
+Every experiment verifies exact equality of codes, scales, decoded weights,
+and linear outputs before and after packing. An additional $256\times513$
+case with $G=127$ exercises odd row widths and partial groups; it uses
+\OddPackedBytes\ packed payload bytes and also passes the exact checks.
+The archived CPU test run reports \TestsPassed\ passed and \TestsSkipped\ skipped
+out of \TestCount\ tests, with no failures. Those skipped tests require CUDA.
+The packing suite includes all 256 possible byte values, both signed
+extremes, noncontiguous tensors, and storage accounting. Passing CPU tests
+does not establish GPU kernel correctness.
+
+\clearpage
+\section{Implemented Triton kernel and GPU validation}
+The kernel consumes the packed representation directly, rather than calling
+the Python unpacking or dequantization functions. In the initial version, each program computes a
+$16\times32$ output tile and traverses the input dimension in blocks of 32.
+For each block it loads FP16 activations and packed bytes, selects the low
+or high four-bit code, sign-extends it, and loads the group scale indexed by
+the original input-feature column. Codes are rescaled in FP32 and rounded
+to FP16 before the matrix product. Accumulation and bias addition are FP32;
+the final output is cast to FP16. No full decoded weight matrix is allocated
+by the launch wrapper or written by the kernel.
+
+The first implementation supports FP16 activations, optional bias, positive
+group sizes including odd sizes, partial tiles, odd feature counts, and
+arbitrary leading batch dimensions. Noncontiguous activations are copied to
+a contiguous buffer. Packed weights and FP32 scales must already be contiguous.
+This initial version is preserved in \texttt{kernels/triton\_baseline.py};
+the optimized dispatch is described below.
+
+For the initial version, all five kernel tests passed in Triton's CPU interpreter, and representative
+variants compiled offline for NVIDIA SM80. More importantly, actual execution
+on the RTX 4060 Laptop GPU passed the complete 26-test suite with no skips.
+The default GPU demo matched the same-weight Python reference exactly. An
+odd-dimension case ($B=17$, $R=35$, $C=513$, $G=127$) had a relative output
+difference of 0.0360\% and maximum absolute difference 0.00390625, within the
+test tolerance. Exact output equality is not a general guarantee because GPU
+reduction order can differ. Updated tests and memory checks for the revised
+kernel are reported below.
+
+\section{Initial GPU performance benchmark}
+\subsection{Protocol and baselines}
+The benchmark uses the RTX 4060 Laptop GPU (8 GB), driver 550.144.03,
+PyTorch 2.8.0+cu128, and Triton 3.4.0. We test weight shapes
+$256\times512$, $1024\times1024$, $4096\times4096$, and $11008\times4096$
+at batch sizes 1, 4, 16, and 64. All \BenchmarkCases\ cases use group size 128,
+FP16 activations and bias, and seed 221. Inputs are generated on CUDA and are
+identical across methods within each case; a CPU run with the same seed need
+not generate identical tensors.
+
+Four paths are compared: original FP16 weights; FP16 weights reconstructed
+once before timing; the Python reference, which reconstructs the full matrix
+on every call; and the packed Triton kernel. The predecoded path uses the
+same numerical weights as Triton, while original FP16 is the unquantized
+performance baseline. The Python reference is not an optimized TorchAO
+INT4 kernel. Every case passes the same-weight numerical comparison before
+timing ($\mathrm{atol}=\mathrm{rtol}=2\times10^{-3}$). PyTorch's reduced-precision
+FP16 intermediate reductions are disabled to match the FP32 accumulation choice.
+
+Two timing modes use the installed Triton benchmarking helpers:
+\begin{itemize}
+\item \textbf{CUDA graph replay:} repeated operations on the same tensors,
+without cache flushing. Python dispatch is excluded during replay; each sample
+is per-call GPU time averaged within a graph replay.
+\item \textbf{Cache-cleared eager:} L2 is cleared before each GPU-event-timed
+call, outside the timed interval. Host dispatch gaps and gaps between multiple
+GPU operations can contribute. This is not application wall-clock latency.
+\end{itemize}
+All paths are warmed up. Three rounds randomize method/mode order, using a
+30 ms repetition parameter per helper invocation and 15 ms eager warmup.
+Plots show medians and descriptive 20th--80th percentile bands, not confidence
+intervals. Initial compilation, quantization, packing, and transfers are excluded.
+The laptop also serves desktop applications, and clocks and power settings
+were not locked. Raw samples and beginning/end hardware snapshots are retained.
+
+\subsection{Measured latency and interpretation}
+The untuned kernel is slower than FP16 in every measured case. With speedup
+defined as $t_{\mathrm{FP16}}/t_{\mathrm{Triton}}$, the range is
+\GraphMinSpeedup--\GraphMaxSpeedup$\times$ under graph replay and
+\EagerMinSpeedup--\EagerMaxSpeedup$\times$ under cache-cleared eager timing.
+This corresponds to approximately $3.3$--$17.0\times$ and $2.5$--$14.3\times$
+slowdowns, respectively. The $3.765\times$ tensor-payload reduction remains
+valid, but has not produced a latency advantage in this implementation.
+
+For batch 4 and $4096\times4096$ weights, graph medians are 69.45~$\mu$s
+for FP16 and 770.79~$\mu$s for Triton. Table~\ref{tab:gpu-latency} gives the
+complete graph results. Relative to Python reconstruction, graph speedup
+ranges from \GraphMinPythonSpeedup\ to \GraphMaxPythonSpeedup$\times$;
+beating that simple correctness baseline in some cases does not establish
+a practical speedup over FP16 inference.
+
+\begin{table}[htbp]
+\centering\footnotesize
+\begin{tabular}{rrrrrrr}
+\toprule
+Weights $(R\times C)$ & $B$ & FP16 & Predecoded & Python ref. & Triton & Speedup \\
+\midrule
+\input{data/benchmark_rows.tex}
+\end{tabular}
+\caption{CUDA graph median latency ($\mu$s); speedup is FP16 time divided by Triton time.}
+\label{tab:gpu-latency}
+\end{table}
+
+\begin{figure}[p]
+\centering
+\includegraphics[width=\linewidth]{figures/latency_cuda_graph.pdf}
+\caption{GPU latency under repeated CUDA graph replay. Bands indicate the
+20th--80th percentiles of replay-average samples. Latency axes are logarithmic.}
+\label{fig:gpu-graph}
+\end{figure}
+\begin{figure}[p]
+\centering
+\includegraphics[width=\linewidth]{figures/latency_cache_flushed_eager.pdf}
+\caption{Cache-cleared eager GPU-event intervals. Bands indicate the
+20th--80th percentiles. Dispatch gaps can contribute to these intervals.}
+\label{fig:gpu-eager}
+\end{figure}
+
+Figures~\ref{fig:gpu-graph} and \ref{fig:gpu-eager} show both modes.
+The code uses masked rows when the batch is smaller than 16, a sequential
+reduction loop per program, and fine-grained code/scale loads. These are
+plausible optimization targets from inspection, not bottlenecks demonstrated
+by profiling. The saved measurements provide the baseline for that study.
+
+\clearpage
+\input{optimization.tex}
+
+\clearpage
+\input{model_evaluation.tex}
+
+\clearpage
+\section{Conclusion}
+This project demonstrates the storage--accuracy--speed tradeoff in groupwise
+INT4 weight quantization. We implemented a custom quantizer, an independent
+TorchAO numerical reference, lossless packing of the integer codes, and a
+GPU-validated Triton linear kernel. Kernel optimization substantially improved
+latency over our initial implementation and outperformed FP16 in some isolated
+linear-layer workloads. These results establish that the compressed format
+can be used directly for computation without reconstructing a full weight
+matrix in GPU memory.
+
+The real-model experiment also establishes the limits of those gains. On
+SmolLM2-135M, model tensor storage decreased by \ModelPayloadReduction$\times$,
+but WikiText-2 perplexity increased from \ModelFpPpl\ to \ModelIntPpl\ and
+eager generation was \ModelGenerationSlowdown$\times$ slower than FP16.
+Evaluating the same quantized weights through PyTorch produced nearly
+identical perplexity, indicating that the quality deterioration primarily
+comes from the quantization scheme rather than additional kernel arithmetic
+error. The precise causes of the generation slowdown remain unresolved:
+layer shapes and dispatch overhead are plausible contributors, not measured
+profiling conclusions.
+
+Our implementation therefore reduces storage and accelerates some isolated
+linear-layer workloads, but the tested configuration sacrifices language-model
+quality and slows end-to-end generation. Compression alone is insufficient to
+guarantee an effective inference optimization. The contribution of this study
+is a reproducible implementation and a controlled evaluation that distinguishes
+storage savings, quantization error, kernel arithmetic, and application-level
+performance; a universal speedup is not supported by the evidence.
+
+\section{Future work}
+Possible extensions should address the observed real-model quality loss.
+Controlled experiments could test smaller groups and selective
+FP16 retention, followed by calibrated scales, offsets, or outlier handling
+where justified. Parameter selection should use a separate calibration or
+validation split, reserving the test split for final comparisons.
+
+For speed, investigate this model's actual layer shapes and full inference
+loop, then compare against an optimized library INT4 path with documented
+quantization policies. Hardware-counter profiling remains blocked by driver
+permissions. Additional models, datasets, prompt lengths, batch sizes, and
+GPUs are needed to assess generalization. Current evidence establishes a
+correct packed implementation and synthetic-layer improvements, but shows
+substantial quality loss and slower generation on the first real model.
+
+\section{Reproducing this report}
+From the repository root, with dependencies installed:
+\begin{verbatim}
+python -m pip install -r requirements-report.txt
+python -m pip install -r requirements-kernel.txt
+python -m experiments.collect_report_data
+python -m experiments.plot_report
+python -m experiments.benchmark_linear --include-baseline \
+  --output report/data/optimization.json
+python -m experiments.plot_benchmarks --optimization
+python -m experiments.plot_benchmarks
+python -m pip install -r requirements-model.txt
+python -m experiments.fetch_model_data
+python -m experiments.evaluate_model
+python -m experiments.plot_model_evaluation
+cd report
+mkdir -p build
+pdflatex -interaction=nonstopmode -halt-on-error \
+  -output-directory=build progress_report.tex
+pdflatex -interaction=nonstopmode -halt-on-error \
+  -output-directory=build progress_report.tex
+cp build/progress_report.pdf progress_report.pdf
+\end{verbatim}
+Run GPU work with access to NVIDIA device files; the restrictive sandbox used
+for ordinary file edits hid those files. Numerical-study observations are in
+\texttt{report/data/results.json}, with the archived CPU test log in
+\texttt{report/data/tests.txt}. GPU samples and environment/source hashes are
+in \path{report/data/benchmark.json} for the archived initial study and
+\path{report/data/optimization.json} for the revised comparison; each has
+a corresponding summary CSV. The original JSON is preserved. Figures and table fragments are
+generated from these JSON files. Regenerating experiments replaces their
+archived outputs and can change the recorded test counts as the project grows.
+The recorded Git revision alone does not identify uncommitted work; source
+SHA-256 hashes identify the tested files. A standalone
+\href{performance_report.pdf}{performance report} contains further benchmark details.
+
+\begin{thebibliography}{9}
+\bibitem{torchao} PyTorch contributors. \emph{TorchAO quantization primitives},
+release 0.13.0.
+\url{https://github.com/pytorch/ao/blob/v0.13.0/torchao/quantization/quant_primitives.py}.
+\bibitem{local} This project. Custom quantization, TorchAO adapter, packing,
+tests, and reproducible experiments. Local source and raw data accompany
+this report.
+\end{thebibliography}
+\end{document}

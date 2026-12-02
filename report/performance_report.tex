@@ -1,0 +1,155 @@
+\documentclass[11pt]{article}
+\usepackage[margin=0.85in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,booktabs,graphicx,microtype}
+\usepackage[hidelinks]{hyperref}
+\input{data/benchmark_macros.tex}
+\title{Packed INT4 Linear Kernel: GPU Performance Baseline}
+\author{Math 221 Final Project}
+\date{December 1, 2026}
+\begin{document}
+\maketitle
+
+This document preserves the initial kernel's benchmark. The implementation
+is archived in \texttt{kernels/triton\_baseline.py}. The
+\href{progress_report.pdf}{progress report} includes the subsequent optimization
+and new side-by-side measurements; the initial results below are unchanged.
+
+\section{Scope and measured outcome}
+We benchmarked the initial, untuned Triton kernel on the laptop's NVIDIA
+GeForce RTX 4060 Laptop GPU (8 GB), driver 550.144.03, with PyTorch
+2.8.0+cu128 and Triton 3.4.0. The kernel reads packed INT4 codes and FP32
+group scales, decodes FP16 weight tiles internally, and accumulates in FP32.
+Inputs, bias, and outputs are FP16. Group size is 128 in every case.
+The sweep covers four weight shapes and batches 1, 4, 16, and 64:
+\BenchmarkCases\ layer/batch combinations in total.
+
+We define speedup as $t_{\mathrm{FP16}}/t_{\mathrm{Triton}}$; values below one
+mean that our kernel is slower. Across this sweep the measured range is
+\GraphMinSpeedup--\GraphMaxSpeedup$\times$ under CUDA graph replay and
+\EagerMinSpeedup--\EagerMaxSpeedup$\times$ under cache-cleared eager execution.
+The kernel is faster than FP16 in \GraphWins/\BenchmarkCases\ graph cases
+and \EagerWins/\BenchmarkCases\ cache-cleared cases. The packed tensor payload
+is about $3.765\times$ smaller than FP16, including scales, for these divisible
+dimensions. A smaller representation alone does not establish a latency benefit.
+
+\section{Compared paths and timing protocol}
+Every case uses identical CUDA-generated tensors (seed 221) across methods,
+with Gaussian weights scaled by $1/\sqrt K$, where $K$ is the input dimension.
+The four paths are:
+\begin{enumerate}
+\item \textbf{Original FP16}: PyTorch linear with the original floating-point weights.
+\item \textbf{Predecoded FP16}: PyTorch linear with quantized weights reconstructed
+once before timing. This isolates multiplication using the same numerical weights.
+\item \textbf{Python reference}: our custom reference reconstructs the full FP16
+matrix from unpacked INT8 codes and scales on every call, then evaluates linear.
+\item \textbf{Packed Triton}: the fused kernel consumes packed bytes directly.
+\end{enumerate}
+The Python reference is an intentionally simple correctness baseline, not
+optimized TorchAO INT4 inference. The main performance comparison is against
+FP16, rather than interpreting a win over Python reconstruction as a practical
+inference speedup.
+
+The benchmark validates the Triton output against the same-weight FP16
+reference before timing each case, using absolute and relative tolerances
+of $2\times10^{-3}$. It also checks that the Python reference and predecoded
+path agree exactly. PyTorch's reduced-precision FP16 intermediate reductions
+are disabled to match the kernel's FP32 accumulation choice.
+
+We use the timing helpers in the installed Triton 3.4.0 package:
+\begin{itemize}
+\item \textbf{CUDA graph replay}: repeated calls on the same tensors, without
+cache clearing. Captured graphs remove Python dispatch from replay. Each
+sample is a per-call GPU time averaged over a graph replay, not an independent
+single-call latency. Reuse of tensors can favor data that fits in GPU cache.
+\item \textbf{Cache-cleared eager}: CUDA events bracket each call after Triton's
+cache-clearing operation, which is outside the timed interval. This includes
+possible dispatch gaps and, for the Python reference, gaps between its many
+GPU operations. It is neither isolated single-kernel timing nor synchronized
+end-to-end application wall time.
+\end{itemize}
+All paths are warmed up. Each method/mode is measured in three rounds with
+a 30 ms timing budget per helper invocation; eager warmup is 15 ms. The helpers
+estimate iteration counts from timing budgets. Cases and method/mode order are
+randomized deterministically. Medians and 20th--80th percentile bands pool the
+saved samples; the bands are descriptive, not confidence intervals.
+Compilation, quantization, packing, transfers, and correctness checks are
+excluded. No model-level or token-generation benchmark is performed.
+
+\section{Results}
+Table~\ref{tab:latency} records CUDA graph medians in microseconds. Figures
+\ref{fig:graph} and \ref{fig:eager} show both timing modes with logarithmic
+latency axes. Relative to the Python reconstruction baseline, the speedup
+range is \GraphMinPythonSpeedup--\GraphMaxPythonSpeedup$\times$ in graph mode
+and \EagerMinPythonSpeedup--\EagerMaxPythonSpeedup$\times$ in cache-cleared mode.
+The CSV includes all paths in both modes; the JSON retains individual samples.
+
+\begin{table}[htbp]
+\centering\footnotesize
+\begin{tabular}{rrrrrrr}
+\toprule
+Weights $(N\times K)$ & $B$ & FP16 & Predecoded & Python ref. & Triton & Speedup \\
+\midrule
+\input{data/benchmark_rows.tex}
+\end{tabular}
+\caption{CUDA graph median latency ($\mu$s). Speedup is FP16 time divided by Triton time.}
+\label{tab:latency}
+\end{table}
+
+\begin{figure}[p]
+\centering
+\includegraphics[width=\linewidth]{figures/latency_cuda_graph.pdf}
+\caption{Repeated CUDA graph execution on the same tensors. Bands show the
+20th--80th percentiles of replay-average samples.}
+\label{fig:graph}
+\end{figure}
+\begin{figure}[p]
+\centering
+\includegraphics[width=\linewidth]{figures/latency_cache_flushed_eager.pdf}
+\caption{Cache-cleared eager GPU-event intervals. Bands show the 20th--80th
+percentiles. Host dispatch gaps can contribute, especially for small operations.}
+\label{fig:eager}
+\end{figure}
+
+\section{Interpretation and next experiments}
+The fixed kernel uses $16\times32$ output tiles and reduction blocks of 32.
+For batches below 16, some rows of each tile are masked. Each program also
+processes the reduction dimension sequentially, and the initial code loads
+scales and packed-code addresses at fine granularity. These are plausible
+optimization targets from code inspection, not bottlenecks demonstrated by
+a GPU profiler.
+
+The follow-up optimization study examined a batch-one/vector path, tile-size
+tuning, coalescing of weight loads, reuse of scales within groups, and sufficient
+parallel work across output features and the reduction dimension. The progress report records the implemented changes, validation, and a new
+comparison with this saved baseline. Kernel profiling is needed before assigning a measured cause to a
+slow result. These benchmarks do not measure peak-memory reduction.
+
+The laptop GPU also serves desktop applications, and clocks and power settings
+were not locked. Beginning/end temperature, power, and clock snapshots are in
+the JSON. Other activity and power management can affect timings. Compute
+Sanitizer had not been run at the time of this initial study; the progress
+report documents subsequent memory checks and their API-diagnostic caveat. The main progress report incorporates these results alongside the
+quantization and packing studies; this document focuses on GPU performance.
+
+\section{Reproduction}
+The commands below regenerate the archived plots and this PDF. To remeasure
+the archived kernel alongside the revised implementation, use the benchmark
+command in the progress report with \texttt{--include-baseline}; it saves a
+separate dataset. Run GPU work outside a sandbox that hides NVIDIA device files:
+\begin{verbatim}
+python -m pip install -r requirements-kernel.txt
+python -m pip install -r requirements-report.txt
+python -m experiments.plot_benchmarks
+cd report
+mkdir -p build
+pdflatex -interaction=nonstopmode -halt-on-error \
+  -output-directory=build performance_report.tex
+pdflatex -interaction=nonstopmode -halt-on-error \
+  -output-directory=build performance_report.tex
+cp build/performance_report.pdf performance_report.pdf
+\end{verbatim}
+Raw data: \texttt{report/data/benchmark.json}. Summary:
+\texttt{report/data/benchmark\_summary.csv}. Source SHA-256 hashes and the
+environment are recorded with the measurements. No interpreter timing is allowed.
+\end{document}

@@ -1,0 +1,38 @@
+{
+  "source_sha256": {
+    "kernels/triton_linear.py": "30fc023b1576552ac066606b0e779bb1cde6cc9f69c42a31db16859226e77475",
+    "kernels/triton_baseline.py": "1df34191b16ff0fb1e0cd7ba2b954b05bf2d765cb668f82493ae06e992a05562",
+    "tests/test_triton_linear.py": "4a7a982f2849a19ea322de5e4c716861a9222c2de2bdfa30593794f61162d91c",
+    "experiments/compile_triton_kernel.py": "b25d3dfa5fce14e47074f5562f9e9f18ea8ec54c8752a356a4f729722bc71270"
+  },
+  "gpu_suite": {
+    "tests": 26,
+    "skipped": 0,
+    "test_result": "OK",
+    "log": "optimized_gpu_tests.txt",
+    "sanitizer_log": "optimized_memcheck.txt",
+    "sanitizer_result": "One cuCtxGetLimit CUDA API error during cuBLAS initialization; no invalid memory accesses reported. Sanitizer exit 99."
+  },
+  "memory_only": {
+    "tests": 5,
+    "test_result": "OK",
+    "log": "optimized_memory_tests.txt",
+    "sanitizer_log": "optimized_memory_only.txt",
+    "flags": "--tool memcheck --report-api-errors no --target-processes all --error-exitcode 99",
+    "sanitizer_result": "0 errors; exit 0; CUDA API errors explicitly suppressed."
+  },
+  "interpreter": {
+    "tests": 5,
+    "result": "OK",
+    "log": "optimized_interpreter_tests.txt"
+  },
+  "offline_compilation": {
+    "arch": 80,
+    "variants": 3,
+    "log": "optimized_compile.txt"
+  },
+  "profiling": {
+    "log": "profile_baseline.txt",
+    "result": "ERR_NVGPUCTRPERM; hardware counters unavailable"
+  }
+}

@@ -1,0 +1,10 @@
+test_every_signed_code_and_odd_tail (test_triton_linear.TritonLinearTests) ... ok
+test_launch_never_calls_full_weight_reconstruction (test_triton_linear.TritonLinearTests) ... ok
+test_matches_reference_across_tiles_and_groups (test_triton_linear.TritonLinearTests) ... ok
+test_rejects_malformed_inputs_before_launch (test_triton_linear.TritonLinearTests) ... ok
+test_shapes_noncontiguous_and_empty_batches (test_triton_linear.TritonLinearTests) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 1.635s
+
+OK

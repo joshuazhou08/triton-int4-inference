@@ -1,0 +1,102 @@
+\section{Kernel optimization and comparative results}
+\subsection{Implementation and selection}
+The original kernel remains available in \path{kernels/triton_baseline.py}.
+The current \path{kernels/triton_linear.py} keeps the same packed format,
+FP16 activations, FP32 scales, and FP32 accumulation. It changes execution:
+\begin{itemize}
+\item Packed bytes are loaded along contiguous input columns in an
+output-by-input tile. Each byte is loaded once within that logical tile;
+its two codes are interleaved and the decoded tile is transposed for the
+matrix product. Aligned tiles broadcast one scale per output row.
+\item Matrix tiles use 32 output columns and 16 batch rows (32 when
+$B\geq32$). Reduction tiles have 128 input columns, except for
+$512<C\leq1024$, $B\leq4$, where they have 64. Launches use four warps and
+two pipeline stages.
+\item For $B=1$ and $C\leq512$, a vector-reduction kernel processes four
+weight rows per program, avoiding padded batch rows. Larger layers continue
+to use the matrix-product path.
+\item For $C\geq2048$ and $B\leq16$, two programs compute disjoint parts
+of each reduction. A second kernel sums their FP32 partial results and adds
+bias before the FP16 output cast. This uses $2BR\cdot4=8BR$ temporary bytes,
+not a reconstructed weight matrix. The largest temporary in the benchmark
+is 1,409,024 bytes ($B=16$, $R=11008$).
+\end{itemize}
+These are fixed choices from local candidate sweeps, not runtime autotuning.
+The sweeps tested the first three layer shapes and all four batch sizes;
+the $11008\times4096$ shape was not used to select configurations. Saved
+\texttt{tuning.json} and \texttt{tuning\_split\_k.json} contain timings and
+compiler register/spill counts. Each timed candidate first passed a numerical
+check; configurations exceeding shared-memory limits were recorded as rejected.
+Split-reduction tuning includes both launches but preallocates scratch memory.
+The final benchmark calls the public wrapper, including its scratch allocation
+in eager mode and the captured GPU work in graph mode.
+
+An Nsight Compute attempt returned \texttt{ERR\_NVGPUCTRPERM}; the driver
+restricts hardware performance counters. Consequently, timing and compiler
+diagnostics support the configuration choices, but do not demonstrate a
+particular bandwidth, occupancy, or stall bottleneck. The combined changes
+also do not isolate each optimization's individual contribution.
+
+\subsection{Validation}
+The expanded GPU cases cover vector, matrix, and split-reduction paths,
+odd input widths, partial groups, both bias modes, signed codes, and incomplete
+tiles. All 26 tests pass without skips; all five kernel tests also pass in the CPU
+interpreter. Three matrix-path variants compile offline to NVIDIA SM80. The comparison tolerance remains
+$\mathrm{atol}=\mathrm{rtol}=2\times10^{-3}$; changing reduction order need
+not preserve outputs bit for bit.
+
+Compute Sanitizer's initial full-suite run reported one CUDA API error,
+\path{CUDA_ERROR_INVALID_VALUE}, from \texttt{cuCtxGetLimit} during
+cuBLAS initialization. It did not report invalid memory accesses. A separate
+memcheck run over all five kernel tests, with \verb|--report-api-errors no|,
+passed with zero reported errors. This is evidence for the tested memory
+accesses, not a clean API-diagnostic run. Both logs are retained as
+\texttt{optimized\_memcheck.txt} and \texttt{optimized\_memory\_only.txt}.
+
+\subsection{Same-run performance comparison}
+The final sweep remeasures original FP16, predecoded FP16, the Python
+reference, the archived Triton kernel, and the revised Triton kernel on
+identical tensors. It uses the same 16 cases, three randomized rounds, and
+two timing modes as the initial study. Every case passes the same-weight
+comparison before timing. The original \texttt{benchmark.json} is preserved;
+the new samples, source hashes, selected paths, and scratch sizes are in
+\texttt{optimization.json}.
+
+Under CUDA graph replay, the revised kernel is
+\OptGraphMinInitialSpeedup--\OptGraphMaxInitialSpeedup$\times$ faster than
+the archived kernel. Its speedup over FP16 is
+\OptGraphMinSpeedup--\OptGraphMaxSpeedup$\times$, exceeding one in
+\OptGraphWins/\OptBenchmarkCases\ cases. Under cache-cleared eager timing,
+speedup over the archived kernel is
+\OptEagerMinInitialSpeedup--\OptEagerMaxInitialSpeedup$\times$, while speedup
+over FP16 is \OptEagerMinSpeedup--\OptEagerMaxSpeedup$\times$, exceeding one in
+\OptEagerWins/\OptBenchmarkCases\ cases. These ratios compare medians and do
+not establish statistical significance for near-ties. Unlocked laptop clocks
+and desktop activity still limit repeatability.
+
+\begin{table}[htbp]
+\centering\footnotesize
+\begin{tabular}{rrrrrr}
+\toprule
+Weights $(R\times C)$ & $B$ & FP16 & Initial Triton & Revised Triton & Speedup \\
+\midrule
+\input{data/optimization_rows.tex}
+\end{tabular}
+\caption{New same-run CUDA graph medians ($\mu$s). Speedup is original FP16
+time divided by revised Triton time. The initial kernel is remeasured here,
+so its values need not equal those in the earlier study.}
+\label{tab:optimization}
+\end{table}
+
+\begin{figure}[p]
+\centering
+\includegraphics[width=\linewidth]{figures/optimization_latency_cuda_graph.pdf}
+\caption{Revised versus initial kernel and FP16 under graph replay. Bands
+show descriptive 20th--80th percentiles of replay-average latency samples.}
+\end{figure}
+\begin{figure}[p]
+\centering
+\includegraphics[width=\linewidth]{figures/optimization_latency_cache_flushed_eager.pdf}
+\caption{Revised versus initial kernel and FP16 with L2 cleared before each
+eager measurement. Two-launch reduction paths can incur host dispatch gaps.}
+\end{figure}

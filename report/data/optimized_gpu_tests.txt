@@ -1,0 +1,31 @@
+test_error_bound_noncontiguous_and_group_sizes (test_custom_symmetric.CustomSymmetricTests) ... ok
+test_invalid_inputs (test_custom_symmetric.CustomSymmetricTests) ... ok
+test_known_groups_and_rounding (test_custom_symmetric.CustomSymmetricTests) ... ok
+test_linear_cpu (test_custom_symmetric.CustomSymmetricTests) ... ok
+test_linear_cuda (test_custom_symmetric.CustomSymmetricTests) ... ok
+test_linear_with_lossy_weights (test_custom_symmetric.CustomSymmetricTests) ... ok
+test_partial_groups_are_independent_per_row (test_custom_symmetric.CustomSymmetricTests) ... ok
+test_quantization_detaches_and_preserves_source (test_custom_symmetric.CustomSymmetricTests) ... ok
+test_zero_groups_and_subnormals (test_custom_symmetric.CustomSymmetricTests) ... ok
+test_all_256_byte_patterns (test_packing.PackingTests) ... ok
+test_groupwise_cpu (test_packing.PackingTests) ... ok
+test_groupwise_cuda (test_packing.PackingTests) ... ok
+test_known_byte_layout_and_signed_codes (test_packing.PackingTests) ... ok
+test_noncontiguous_inputs_and_single_column (test_packing.PackingTests) ... ok
+test_rejects_invalid_inputs (test_packing.PackingTests) ... ok
+test_invalid_inputs_and_no_mutation (test_torchao_reference.TorchAOReferenceTests) ... ok
+test_known_codes_scales_and_reconstruction (test_torchao_reference.TorchAOReferenceTests) ... ok
+test_linear_cpu (test_torchao_reference.TorchAOReferenceTests) ... ok
+test_linear_cuda (test_torchao_reference.TorchAOReferenceTests) ... ok
+test_matches_custom_for_ordinary_weights_and_partial_groups (test_torchao_reference.TorchAOReferenceTests) ... ok
+test_zero_and_tiny_groups_keep_official_epsilon_policy (test_torchao_reference.TorchAOReferenceTests) ... ok
+test_every_signed_code_and_odd_tail (test_triton_linear.TritonLinearTests) ... ok
+test_launch_never_calls_full_weight_reconstruction (test_triton_linear.TritonLinearTests) ... ok
+test_matches_reference_across_tiles_and_groups (test_triton_linear.TritonLinearTests) ... ok
+test_rejects_malformed_inputs_before_launch (test_triton_linear.TritonLinearTests) ... ok
+test_shapes_noncontiguous_and_empty_batches (test_triton_linear.TritonLinearTests) ... ok
+
+----------------------------------------------------------------------
+Ran 26 tests in 16.073s
+
+OK
