@@ -5,3 +5,4 @@ report/build/
 .cache/model-eval/
 /bundle/
 /matched-gpu-inputs.zip
+/.cache/matched-gpu-inputs/

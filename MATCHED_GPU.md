@@ -13,12 +13,32 @@ Both INT4 recipes cover the transformer block linear projections. Embeddings, th
 
 ## Get the exact benchmark inputs
 
-Run from the root of the GitHub checkout. Download and extract the weights once, then use the same `bundle/` for any retries. The runner verifies the weight hashes and the comparison checks the protocol and per-case fingerprints against the MacBook run.
+Run from the root of the GitHub checkout. The release stores the input ZIP in 20 parts. The commands cache the downloads, reassemble the ZIP, and check its SHA-256 before extraction. Use the same `bundle/` for retries. The runner verifies each weight file and the comparison checks each case against the MacBook run.
 
 ```bash
-curl --fail --location --retry 3 --output matched-gpu-inputs.zip \
-  https://github.com/joshuazhou08/triton-int4-inference/releases/download/matched-gpu-inputs-v1/matched-gpu-inputs.zip
+bash <<'BASH'
+set -e
+parts=.cache/matched-gpu-inputs
+release=https://github.com/joshuazhou08/triton-int4-inference/releases/download/matched-gpu-inputs-v1
+mkdir -p "$parts"
+for index in {0..19}; do
+  number=$(printf '%02d' "$index")
+  name="matched-gpu-inputs.zip.part-$number"
+  if [ ! -f "$parts/$name" ]; then
+    curl --fail --location --retry 3 --output "$parts/$name.tmp" "$release/$name"
+    mv "$parts/$name.tmp" "$parts/$name"
+  fi
+done
+cat "$parts"/matched-gpu-inputs.zip.part-?? > matched-gpu-inputs.zip
+python3 - <<'PY'
+from experiments.matched_protocol import sha256
+
+expected = "283a74deb606522ca76d484f69641b011798813f52cbea06bf45b8cdce8087b3"
+if sha256("matched-gpu-inputs.zip") != expected:
+    raise SystemExit("Archive checksum mismatch. Re-download the cached parts.")
+PY
 unzip -q matched-gpu-inputs.zip
+BASH
 ```
 
 If you have the shared `matched-gpu-experiment.zip`, it already contains the same `bundle/`. Extract its `bundle/*` into the checkout to use the GitHub source and archived report data.
