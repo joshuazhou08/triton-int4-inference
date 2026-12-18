@@ -1,6 +1,6 @@
 # Motivation
 
-For the remaining NVIDIA measurements and the progress-report update, follow the [matched GPU experiment guide](MATCHED_GPU.md).
+All five matched cases are complete on the Apple M5 Pro and the NVIDIA RTX 4060 Laptop GPU. See the [paired results](report/matched_gpu_comparison.md), [progress report](report/progress_report.pdf), and [reproduction guide](MATCHED_GPU.md).
 
 ## Batching
 

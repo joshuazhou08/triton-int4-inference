@@ -1,0 +1,290 @@
+{
+  "schema": 1,
+  "backend": "cuda",
+  "system": "Linux-6.8.0-149-generic-x86_64-with-glibc2.35",
+  "device": {
+    "gpu": "NVIDIA GeForce RTX 4060 Laptop GPU",
+    "architecture": "SM89",
+    "memory_bytes": 8309899264,
+    "torch": "2.8.0+cu128",
+    "cuda": "12.8",
+    "triton": "3.4.0"
+  },
+  "protocol": {
+    "prompt_lengths": [
+      512,
+      4096
+    ],
+    "new_tokens": 64,
+    "prefill_chunk": 1024,
+    "quality_chunk": 128,
+    "quality_targets": 4096,
+    "warmups": 1,
+    "trials": 3,
+    "activation_dtype": "bfloat16",
+    "kv_dtype": "bfloat16",
+    "batch": 1
+  },
+  "results": [
+    {
+      "model": "qwen",
+      "checkpoint": "Qwen/Qwen2.5-1.5B",
+      "revision": "8faed761d45a263340a0528343f099c05c9a4323",
+      "case_id": "d6d914027bf88b18487ace20f249761bedd675f0143f9060184c84d632c21ac2",
+      "recipe": "bf16",
+      "artifact_sha256": null,
+      "weight_payload_bytes": 3087428608,
+      "quality": {
+        "targets": 4096,
+        "mean_nll": 2.0934620536863804,
+        "perplexity": 8.112954082768459
+      },
+      "timing": {
+        "512": {
+          "trials": [
+            {
+              "ttft_ms": 94.152299999962,
+              "decode_tok_s": 44.56024068205275
+            },
+            {
+              "ttft_ms": 84.45096799999874,
+              "decode_tok_s": 58.340546925885484
+            },
+            {
+              "ttft_ms": 87.93913099998463,
+              "decode_tok_s": 58.77478870328302
+            }
+          ],
+          "ttft_ms": 87.93913099998463,
+          "decode_tok_s": 58.340546925885484
+        },
+        "4096": {
+          "trials": [
+            {
+              "ttft_ms": 706.3793910000413,
+              "decode_tok_s": 43.976223895762246
+            },
+            {
+              "ttft_ms": 705.7626659999983,
+              "decode_tok_s": 44.12659502380625
+            },
+            {
+              "ttft_ms": 704.6462150000252,
+              "decode_tok_s": 43.87982629743169
+            }
+          ],
+          "ttft_ms": 705.7626659999983,
+          "decode_tok_s": 43.976223895762246
+        }
+      }
+    },
+    {
+      "model": "qwen",
+      "checkpoint": "Qwen/Qwen2.5-1.5B",
+      "revision": "8faed761d45a263340a0528343f099c05c9a4323",
+      "case_id": "d6d914027bf88b18487ace20f249761bedd675f0143f9060184c84d632c21ac2",
+      "recipe": "symmetric-int4-g128",
+      "artifact_sha256": "0d0d8a463d21ee894ce282895c52fc920e5e9a20202d0dfef24fe4727c0f33b0",
+      "weight_payload_bytes": 1163078656,
+      "quality": {
+        "targets": 4096,
+        "mean_nll": 2.2494197227060795,
+        "perplexity": 9.482231915736493
+      },
+      "timing": {
+        "512": {
+          "trials": [
+            {
+              "ttft_ms": 116.71785099997578,
+              "decode_tok_s": 34.811405689855064
+            },
+            {
+              "ttft_ms": 117.92693700004975,
+              "decode_tok_s": 34.469345498431494
+            },
+            {
+              "ttft_ms": 116.82743599999412,
+              "decode_tok_s": 34.955193500831975
+            }
+          ],
+          "ttft_ms": 116.82743599999412,
+          "decode_tok_s": 34.811405689855064
+        },
+        "4096": {
+          "trials": [
+            {
+              "ttft_ms": 968.7808269999891,
+              "decode_tok_s": 34.71705180389046
+            },
+            {
+              "ttft_ms": 968.5660850000204,
+              "decode_tok_s": 34.67229581699194
+            },
+            {
+              "ttft_ms": 969.3768349999914,
+              "decode_tok_s": 34.33058513584436
+            }
+          ],
+          "ttft_ms": 968.7808269999891,
+          "decode_tok_s": 34.67229581699194
+        }
+      }
+    },
+    {
+      "model": "qwen",
+      "checkpoint": "Qwen/Qwen2.5-1.5B",
+      "revision": "8faed761d45a263340a0528343f099c05c9a4323",
+      "case_id": "d6d914027bf88b18487ace20f249761bedd675f0143f9060184c84d632c21ac2",
+      "recipe": "calibrated-int4-g32",
+      "artifact_sha256": "6efde1162f306d56801ceccc25abc43d1134f7502bd76380bf97fcd3d5e087a8",
+      "weight_payload_bytes": 1204022272,
+      "quality": {
+        "targets": 4096,
+        "mean_nll": 2.133459687232971,
+        "perplexity": 8.444030037446224
+      },
+      "timing": {
+        "512": {
+          "trials": [
+            {
+              "ttft_ms": 305.0024960000428,
+              "decode_tok_s": 34.32071925271097
+            },
+            {
+              "ttft_ms": 309.14441499999157,
+              "decode_tok_s": 34.22050542255667
+            },
+            {
+              "ttft_ms": 305.9318769999777,
+              "decode_tok_s": 34.37214611958136
+            }
+          ],
+          "ttft_ms": 305.9318769999777,
+          "decode_tok_s": 34.32071925271097
+        },
+        "4096": {
+          "trials": [
+            {
+              "ttft_ms": 2401.8762570000263,
+              "decode_tok_s": 33.95690483607952
+            },
+            {
+              "ttft_ms": 2408.7864520000153,
+              "decode_tok_s": 34.006379077443015
+            },
+            {
+              "ttft_ms": 2404.8275060000037,
+              "decode_tok_s": 33.891017430975324
+            }
+          ],
+          "ttft_ms": 2404.8275060000037,
+          "decode_tok_s": 33.95690483607952
+        }
+      }
+    },
+    {
+      "model": "smol",
+      "checkpoint": "HuggingFaceTB/SmolLM2-135M",
+      "revision": "93efa2f097d58c2a74874c7e644dbc9b0cee75a2",
+      "case_id": "04d2484a16cb3c64b12d3a88a545c1598d147aa45fa5c18356029e4e62993e6a",
+      "recipe": "bf16",
+      "artifact_sha256": null,
+      "weight_payload_bytes": 269030016,
+      "quality": {
+        "targets": 4096,
+        "mean_nll": 2.5501853488385677,
+        "perplexity": 12.809477784477009
+      },
+      "timing": {
+        "512": {
+          "trials": [
+            {
+              "ttft_ms": 32.84742099998539,
+              "decode_tok_s": 61.7261669684581
+            },
+            {
+              "ttft_ms": 32.09566299995004,
+              "decode_tok_s": 60.062704261994845
+            },
+            {
+              "ttft_ms": 32.52165099996773,
+              "decode_tok_s": 59.522981297291814
+            }
+          ],
+          "ttft_ms": 32.52165099996773,
+          "decode_tok_s": 60.062704261994845
+        },
+        "4096": {
+          "trials": [
+            {
+              "ttft_ms": 135.6191280000303,
+              "decode_tok_s": 61.895728702698186
+            },
+            {
+              "ttft_ms": 138.37104300000647,
+              "decode_tok_s": 63.406158100480475
+            },
+            {
+              "ttft_ms": 135.4802790000349,
+              "decode_tok_s": 62.35128093709783
+            }
+          ],
+          "ttft_ms": 135.6191280000303,
+          "decode_tok_s": 62.35128093709783
+        }
+      }
+    },
+    {
+      "model": "smol",
+      "checkpoint": "HuggingFaceTB/SmolLM2-135M",
+      "revision": "93efa2f097d58c2a74874c7e644dbc9b0cee75a2",
+      "case_id": "04d2484a16cb3c64b12d3a88a545c1598d147aa45fa5c18356029e4e62993e6a",
+      "recipe": "symmetric-int4-g128",
+      "artifact_sha256": "0714aacbdfb15a861a970c2749b6bcd7381e79c3493c4cc827e2b91baba77f5c",
+      "weight_payload_bytes": 117795456,
+      "quality": {
+        "targets": 4096,
+        "mean_nll": 2.9770381189882755,
+        "perplexity": 19.629589947322025
+      },
+      "timing": {
+        "512": {
+          "trials": [
+            {
+              "ttft_ms": 54.3810590000362,
+              "decode_tok_s": 36.185100186278916
+            },
+            {
+              "ttft_ms": 55.46579100001736,
+              "decode_tok_s": 35.834081649445764
+            },
+            {
+              "ttft_ms": 54.45686099994873,
+              "decode_tok_s": 36.24063210220102
+            }
+          ],
+          "ttft_ms": 54.45686099994873,
+          "decode_tok_s": 36.185100186278916
+        },
+        "4096": {
+          "trials": [
+            {
+              "ttft_ms": 191.0419499999989,
+              "decode_tok_s": 35.47056129435962
+            },
+            {
+              "ttft_ms": 187.38432700001795,
+              "decode_tok_s": 34.48939838676781
+            },
+            {
+              "ttft_ms": 192.71757800004252,
+              "decode_tok_s": 34.609025758363615
+            }
+          ],
+          "ttft_ms": 191.0419499999989,
+          "decode_tok_s": 34.609025758363615
+        }
+      }
+    }
+  ]
+}

@@ -29,9 +29,10 @@ WikiText-2 targets, a 4.1\% increase. At an 8,192-token prompt, the final
 path reached the first token in 1.23 seconds and decoded at 155.7 tokens per
 second ($2.05\times$ BF16), versus 1.18 seconds and 153.0 tokens per second
 for equal-storage MLX INT4. A separate DeepSeek 7B sweep measured the effects of
-weight precision and KV-cache compression. A matched experiment shares
-checkpoints, packed weights, and input tokens across the GPU backends.
-The Apple measurements are complete and the matched NVIDIA run is pending.
+weight precision and KV-cache compression. In a matched five-case experiment,
+calibrated Qwen stayed within 5\% of BF16 perplexity on both stacks. At a
+4,096-token prompt it decoded at $1.92\times$ BF16 throughput on the M5 Pro
+and $0.77\times$ on the RTX 4060, each relative to its own baseline.
 \end{abstract}
 \tableofcontents
 \clearpage
@@ -232,16 +233,18 @@ calibrated path meets the 5\% relative perplexity target and closes the
 long-prompt first-token gap to the equal-payload MLX INT4 reference.
 The DeepSeek comparison shows the separate effect of KV compression.
 
-The historical NVIDIA study used SmolLM2, a different evaluation split, and
-a separate timing protocol. The new matched experiment measures both SmolLM2
-and Qwen with common weights, tokens, and timing rules. Completing its NVIDIA
-run will show how much of each measured tradeoff transfers across GPU stacks.
+With the same Qwen weights and tokens, both stacks met the calibrated
+perplexity target. The M5 Pro sustained faster decode than BF16 at both
+prompt lengths. The RTX 4060 took longer to produce the first token and
+decoded more slowly than BF16 at both lengths. The matched comparison thus
+shows that similar quality and storage can accompany different latency
+tradeoffs across implementations.
 Larger batches and additional corpora would test generalization.
 Hardware-counter measurements would help distinguish compute, memory, and
 dispatch costs where the timing data alone leave them ambiguous.
 
 \section{Reproduction and archived data}
-The NVIDIA sources and full experiment records are in the
+The original NVIDIA sources and experiment records are in the
 \href{https://github.com/joshuazhou08/triton-int4-inference/tree/b53891ece32bd575ebb23e8b511ac43fac88cad5}{December 1 report snapshot}.
 The original measurements are in \path{benchmark.json}, \path{optimization.json},
 and \path{model_evaluation.json} under \path{report/data/}. GPU timing requires

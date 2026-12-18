@@ -1,6 +1,6 @@
 # Matched Apple and NVIDIA inference experiment
 
-The five MacBook cases are complete in [the archived Apple trial data](report/data/matched_gpu_macbook.json). Run the five cases on the NVIDIA GPU, generate a paired comparison, and update the progress report.
+All five cases are complete on both GPUs. The [Apple trials](report/data/matched_gpu_macbook.json), [NVIDIA trials](report/data/matched_gpu_nvidia.json), [paired comparison](report/matched_gpu_comparison.md), and [progress report](report/progress_report.pdf) are archived here. The commands below reproduce the experiment. Choose a different output path for a new run to preserve the recorded trials.
 
 Both runners load the same pinned model revisions and use the exact same packed weights, scales, and calibration adjustments from `bundle/`. Tensor names, revisions, token IDs, and SHA-256 hashes are in `bundle/manifest.json`. The first run downloads the two public BF16 checkpoints from Hugging Face.
 

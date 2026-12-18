@@ -1,39 +1,63 @@
 \section{Matched Apple and NVIDIA experiment}
-The two runners pin Qwen2.5-1.5B and SmolLM2-135M to the same checkpoint
-revisions. Each loads BF16 and symmetric INT4 ($G=128$). Qwen additionally
-uses the calibrated INT4 recipe ($G=32$). The export contains the exact
-four-bit codes, group scales, and fitted parameter adjustments. Its manifest
-records artifact hashes and the evaluation token IDs. Both runners keep
-activations and KV state in BF16.
+We ran the same five cases on the Apple M5 Pro with MLX and the GeForce
+RTX 4060 Laptop GPU with PyTorch 2.8.0+cu128 and Triton 3.4.0. Both stacks
+used the same revisions of Qwen2.5-1.5B and SmolLM2-135M, token IDs, and
+exported projection weights. Both kept activations and KV state in BF16.
+We verified the archive and weight hashes and matched the case identifiers.
+Before timing on NVIDIA, we confirmed native BF16 support and ran all six
+Triton tests on CUDA, including padded weights and signed FP16 scales.
 
-At batch one, generation uses 512- and 4,096-token prompt prefixes, a 1,024-token
-prefill chunk, and 64 greedy output tokens. First-token latency starts from
-device-resident input IDs. Decode speed uses the following 63 tokens. We report
-the median of three synchronized runs after one warmup. Perplexity uses 4,096
-held-out WikiText-2 targets and a growing BF16 cache. Table~\ref{tab:matched-mlx}
-reports the Apple M5 Pro results at the longer prompt. The NVIDIA run of the
-same bundle is pending.
+Each batch-one run starts with the prompt IDs on the device and processes
+the prompt in chunks of up to 1,024 tokens. We timed the first greedy token
+separately from the next 63 tokens. At each prompt length we report the
+median of three synchronized trials after one warmup. We scored perplexity
+(PPL) separately on 4,096 held-out WikiText-2 targets using a growing cache.
+The different target count and context distinguish these scores from the
+earlier experiments.
 
 \begin{table}[htbp]
 \centering
-\small
-\begin{tabular}{llrrrr}
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{lllrrrrrrr}
 \toprule
-Model & Weights & PPL & PPL change & TTFT (ms) & Decode (tok/s) \\
+& & & \multicolumn{2}{c}{Quality} & \multicolumn{2}{c}{512 tokens} &
+\multicolumn{3}{c}{4,096 tokens} \\
+\cmidrule(lr){4-5}\cmidrule(lr){6-7}\cmidrule(lr){8-10}
+GPU & Model & Weights & PPL & Change & tok/s & Ratio & TTFT & tok/s & Ratio \\
 \midrule
 \input{data/matched_gpu_rows.tex}
 \end{tabular}
-\caption{Matched protocol on the Apple M5 Pro at a 4,096-token prompt.
-Perplexity changes use the BF16 baseline of the same model.}
-\label{tab:matched-mlx}
+\caption{Matched results. TTFT is time to first token in milliseconds.
+Ratios divide median decode throughput by BF16 throughput for the same
+GPU, model, and prompt length. PPL change uses the corresponding BF16 model.
+Sym. 128 and Cal. 32 denote symmetric and calibrated INT4 with group sizes
+128 and 32, respectively.}
+\label{tab:matched-gpus}
 \end{table}
 
-On the M5 Pro, calibration holds Qwen perplexity within 4.2\% of BF16 and
-delivers $1.92\times$ decode throughput with comparable first-token latency.
-SmolLM2 gains about 5\% in median decode throughput at the longer prompt, with
-a 53.4\% increase in perplexity. The paired results will compare the Apple/MLX
-and NVIDIA/PyTorch stacks.
-The timing includes backend differences in attention, prefill kernels, cache
-allocation, and dispatch. Each device uses its own BF16 baseline. The runner
-and the comparison command are documented in \path{MATCHED_GPU.md}, and the
-Apple trial data are in \path{report/data/matched_gpu_macbook.json}.
+Table~\ref{tab:matched-gpus} shows that calibrated Qwen met the 5\%
+perplexity target on both stacks. PPL rose 4.16\% on Apple and 4.08\% on
+NVIDIA, compared with about 17\% for symmetric INT4. The calibrated recipe
+uses 1.121 GiB of weights on either device, versus 2.875 GiB for BF16.
+The two INT4 recipes differ in group size, scale format, and fitting, so this
+comparison cannot isolate the effect of fitting alone.
+
+At 4,096 prompt tokens, calibrated Qwen on the M5 Pro reached the first
+token in 501.5 ms versus 502.9 ms for BF16 and decoded at $1.92\times$ the
+BF16 rate. On the RTX 4060, first-token latency rose from 705.8 to
+2,404.8 ms and decode throughput fell to $0.77\times$ BF16. The same
+direction held for decode at 512 tokens. Short-prompt RTX 4060 BF16 decode
+ranged from 44.6 to 58.8 tokens/s across the three trials, so the short-prompt
+ratio is sensitive to timing variation.
+
+Symmetric INT4 raised SmolLM2 perplexity by about 53\% on both stacks.
+Long-prompt decode reached $1.05\times$ BF16 on Apple and $0.56\times$
+on NVIDIA. These timings compare complete implementations. Differences
+in attention, prefill kernels, cache allocation, and dispatch prevent us from
+attributing the gap to GPU hardware alone.
+
+The protocol is in \path{MATCHED_GPU.md}. The two trial archives are
+\path{matched_gpu_macbook.json} and \path{matched_gpu_nvidia.json} under
+\path{report/data/}. The paired comparison, including short-prompt
+first-token times, is in \path{report/matched_gpu_comparison.md}.
