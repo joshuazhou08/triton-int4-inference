@@ -1,0 +1,239 @@
+\section{Apple Silicon implementation}
+The Apple path uses MLX for the model and a fused Metal kernel for
+single-token decode. We score a Qwen2.5-1.5B base checkpoint~\cite{qwen}
+and use DeepSeek LLM 7B Base~\cite{deepseek} as a second workload for precision
+and cache measurements. These are independent experiments from the RTX
+4060 runs.
+
+\subsection{Activation-aware calibration}
+The starting Apple implementation applies the same symmetric max-absolute-value
+rule and packs the resulting codes once at setup. We then fit the
+quantizer after training, using activations recorded on separate text.
+The calibrated model retains four-bit projection weights and floating-point
+activations.
+
+We first apply AWQ-style channel rescaling~\cite{awq}. For a positive
+diagonal $D$, the exact real-arithmetic identity
+\[
+(XD^{-1})(WD)^T=XW^T
+\]
+allows a channel factor to be folded into a preceding normalization or
+projection. Thus the selected transformation becomes part of existing
+parameters. In each block, we search channel-scale exponents and score
+the effect on the block output. Calibration proceeds through the
+already-quantized blocks so later input statistics reflect preceding
+quantization. The timing variants share the packed calibration result.
+
+For a group $g$ of one weight row, let $A_g$ contain recorded inputs and
+$H_g=A_g^TA_g/m$ for $m$ recorded rows. With error $e_g=w_g-s_gq_g$, the
+isolated group contributes
+\[
+\frac{1}{m}\|A_g e_g\|_2^2=e_g^TH_g e_g
+\]
+to the mean squared output-error model. We choose initial scales by a
+clipping-range search weighted by the diagonal of $H_g$. We then use
+the damped full group Gram matrix to choose integer-code adjustments.
+Writing $v=w_g/s_g-q_g$ and changing code $j$ by $d\in\{-1,1\}$ changes
+the normalized objective by
+\[
+-2d(H_g v)_j+d^2(H_g)_{jj}.
+\]
+This expression permits an improving coordinate move with an explicit
+code-bound check. The final joint scale fit solves a small regularized
+least-squares problem for each output row using the reconstructed
+contributions of all its groups. It accounts for correlations across
+groups that the initial clipping objective treats separately.
+
+\subsection{Packed decode and native prefill}
+The selected configuration uses 32 weights per group. Its sign-oriented
+codebook uses $q\in[-8,7]$, records the nibble $q+8$, and reconstructs as
+$s_gq$. A positive scale puts the additional endpoint on the negative
+side of the weight range. A negative scale puts it on the positive
+side. FP16 storage for the signed group scale keeps its 32-weight
+metadata to two bytes. Aligned converted matrices therefore use
+$4+16/32=4.5$ bits per weight. MLX affine INT4 with group size 64 uses
+the same payload per converted weight with one BF16 scale and one
+BF16 bias per 64 weights.
+
+During decode, two output features share activation loads within a Metal
+SIMD group. Lanes load packed words, accumulate their scaled contributions
+in FP32, reduce across the group, and cast the result back to the
+activation dtype. Prefill uses MLX's tiled affine quantized
+matrix multiplication~\cite{mlx}. For the unsigned code $u=q+8$,
+the affine scale and offset give $s_g u-8s_g=s_gq$. This lets prefill
+consume the same packed weights as decode. The first implementation
+promoted the prefill operands to FP32. The final prefill uses the
+activation dtype, BF16 for Qwen, and casts scale and offset operands
+to that dtype for the matrix product. Calibration uses its FP32 prefill
+forward before choosing the runtime dtype.
+
+The Metal regression tests cover code layout, zero and partial groups,
+signed scales, shared activation loads, and same-weight reconstruction.
+The five tests passed, along with an end-to-end smoke test of the
+default prefill path. The packed codes also matched the PyTorch
+reference for the uncalibrated format at group sizes 32, 64, and 128.
+
+\section{Apple Silicon evaluation}
+\label{sec:apple-protocol}
+The machine is a MacBook Pro with an M5 Pro and 48 GiB of unified memory
+(macOS 26.7.3). We use Qwen checkpoint \texttt{8faed761} and DeepSeek
+checkpoint \texttt{7683fea6}; full revisions are in the raw records.
+All main timing comparisons use batch one, a fresh cache in the model's
+activation dtype, and fixed-seed token IDs for each prompt length. Low-bit formats
+replace the same attention and MLP projections within a model (196 for
+Qwen and 210 for DeepSeek). Embeddings, normalization, and the
+language-model head stay at the activation precision. Payload counts
+parameters and quantization metadata. Cache allocation includes the
+runtime's padding. Model loading, calibration, and first-run compilation
+are outside the warmed timings.
+
+For calibration, we take 100 WikiText-2 raw training rows at each of
+offsets 0, 750, 3500, and 12000 and draw eight 256-token sequences spaced
+across the excerpt. The validation excerpt contains rows 0--199 of its
+split. The test excerpt contains rows 0--399 of the test split. Rows in each
+100-row block are joined by one newline and blocks by two newlines.
+We use the first 4,096 validation targets for recipe selection and the
+first 8,192 test targets for Qwen confirmation~\cite{wiki}. The earlier
+precision sweep scores 1,024 targets using the first 100 test rows.
+Calibration, validation, and test summaries are recorded separately.
+For $T$ scored targets $y_t$, we report perplexity
+$\exp\!\left(-T^{-1}\sum_{t=1}^T \log p(y_t\mid y_{<t})\right)$.
+The quality comparisons pair quantized and floating-point models with
+the same token stream and context policy.
+
+Time to first token (TTFT) includes prefill and delivery of the first
+generated token. Decode throughput counts subsequent output tokens
+per elapsed second. Timed configurations are warmed up, and the final
+comparison rotates trial order across methods. The paired results use
+three timed trials and 64 generated tokens per prompt. Allocation
+peaks from that interleaved process include the resident comparison
+models, so the tables use per-model tensor payload where a weight
+memory comparison is needed.
+
+\subsection{Precision baselines and calibration result}
+Table~\ref{tab:qwen-baselines} shows the initial Qwen precision sweep.
+Narrower weight storage sped up this workload, though the two
+uncalibrated INT4 choices raised perplexity more than INT6 or INT8.
+The separate DeepSeek 7B sweep at 512 prompt tokens measured 19.9
+tokens/s and 12.87 GiB for BF16 versus 55.0 tokens/s and 4.57 GiB for the
+original custom INT4. That 7B PPL increased from 5.118 to 5.205 on its
+1,024-token test sample. This measurement uses the uncalibrated kernel
+and checkpoint-specific baseline.
+
+\begin{table}[htbp]
+\centering\small
+\begin{tabular}{lrrr}
+\toprule
+Qwen weight format & Payload (GiB) & Test PPL & Decode (tokens/s) \\
+\midrule
+BF16 & 2.88 & 6.774 & 75.5 \\
+FP16 & 2.88 & 6.776 & 75.0 \\
+MLX INT8 & 1.69 & 6.786 & 112.7 \\
+MLX INT6 & 1.39 & 6.801 & 141.5 \\
+MLX INT4 & 1.08 & 7.373 & 175.6 \\
+Original Metal INT4 & 1.08 & 7.839 & 177.4 \\
+\bottomrule
+\end{tabular}
+\caption{Initial Qwen precision sweep at 512 prompt tokens, with a native KV cache and $G=128$ for low-bit weights. PPL uses 1,024 scored test targets.}
+\label{tab:qwen-baselines}
+\end{table}
+
+Table~\ref{tab:qwen-quality} compares calibration with shorter group and
+equal-storage MLX alternatives on the 8,192-target test. The selected
+32-weight recipe was chosen on validation. Its offline calibration takes
+about 31 seconds. The 1,024-target token-by-token check directly exercised
+the selected Metal decode kernel and scored 7.032 versus 6.773 for BF16
+($+3.8\%$). The original short-text result and the independently timed
+prefill variants use the same checkpoint.
+
+\begin{table}[htbp]
+\centering\small
+\begin{tabular}{lrrrr}
+\toprule
+Qwen weight format & Group & Payload (GiB) & Test PPL & Relative change \\
+\midrule
+BF16 & -- & 2.875 & 9.213 & -- \\
+Original Metal INT4 & 128 & 1.083 & 10.832 & $+17.6\%$ \\
+MLX INT4 & 128 & 1.083 & 10.228 & $+11.0\%$ \\
+MLX INT4 & 64 & 1.121 & 10.011 & $+8.7\%$ \\
+MLX INT4 & 32 & 1.198 & 9.842 & $+6.8\%$ \\
+MLX INT6 & 128 & 1.388 & 9.288 & $+0.8\%$ \\
+Calibrated Metal INT4 & 32 & 1.121 & 9.601 & $+4.2\%$ \\
+\bottomrule
+\end{tabular}
+\caption{Qwen perplexity on 8,192 held-out WikiText-2 targets, scored in 128-token chunks with a native KV cache. The calibrated row is the prefill FP32 control.}
+\label{tab:qwen-quality}
+\end{table}
+
+\subsection{Long prompts and the final prefill path}
+We swept INT4 prefill arithmetic in FP32, BF16, and FP16 and prompt chunks
+of 1,024, 2,048, and 4,096 tokens. The same chunk sizes were tested for
+equal-payload MLX INT4 ($G=64$). Figure~\ref{fig:apple-prefill} gives the
+8,192-token tuning sweep. BF16 prefill was the fastest calibrated option
+in this sweep and gave validation perplexity 6.381 versus 6.103 for
+BF16 dense weights, a 4.6\% increase. We used the same pre-calibrated
+packed model for all three prefill arithmetic choices.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.88\linewidth]{figures/apple_prefill_tuning.pdf}
+\caption{Qwen time to first token in the tuning sweep at 8,192 prompt tokens. Points are medians of two warmed trials. Solid curves are calibrated Metal INT4 with the indicated prefill arithmetic.}
+\label{fig:apple-prefill}
+\end{figure}
+
+Table~\ref{tab:apple-prefill} shows a separate interleaved confirmation.
+Relative to our previous FP32 path, the final time to first token is
+28.3\% lower at 8,192 prompt tokens and 26.3\% lower at 16,384. Equal-storage
+MLX INT4, also with 4,096-token chunks, reaches the first token 44 and
+49 milliseconds earlier, respectively. Decode throughput stays within
+1.1\% of the prior path and is $2.05\times$ and $1.91\times$ BF16 at these
+prompt lengths. The held-out perplexity check at the actual 4,096-token
+chunk size scores 9.587 versus 9.207 for BF16 ($+4.1\%$), and the 128-token
+cross-check scores 9.603 versus 9.213 ($+4.2\%$).
+
+\begin{table}[htbp]
+\centering\small
+\begin{tabular}{lrrrrr}
+\toprule
+& & \multicolumn{2}{c}{8,192 prompt tokens} & \multicolumn{2}{c}{16,384 prompt tokens} \\
+\cmidrule(lr){3-4}\cmidrule(lr){5-6}
+Path & Chunk & TTFT (s) & Decode (tok/s) & TTFT (s) & Decode (tok/s) \\
+\midrule
+BF16 & 4,096 & 1.171 & 75.9 & 2.774 & 67.9 \\
+Calibrated INT4, FP32 prefill & 1,024 & 1.712 & 154.3 & 3.905 & 131.3 \\
+Calibrated INT4, BF16 prefill & 4,096 & 1.227 & 155.7 & 2.878 & 129.9 \\
+MLX INT4, equal payload & 4,096 & 1.184 & 153.0 & 2.828 & 131.2 \\
+\bottomrule
+\end{tabular}
+\caption{Interleaved batch-one confirmation on the M5 Pro. All methods use the native BF16 KV cache. The FP32 row is the prior operating configuration.}
+\label{tab:apple-prefill}
+\end{table}
+
+\subsection{KV-cache precision}
+The cache retains attention keys and values for earlier tokens. Weight
+quantization reduces traffic from shared model parameters, while cache
+compression reduces traffic and storage for sequence-specific attention
+state~\cite{paged}. DeepSeek 7B lets us cross weight and cache
+precisions with an end-to-end working set that is larger than Qwen's.
+Table~\ref{tab:apple-kv} shows the 3,968-token DeepSeek prompt. With
+INT4 weights, the 8-bit cache cuts allocated cache by 46.9\% and improves
+decode by 11.9\%, while TTFT rises from 4.25 to 4.77 seconds. For the
+smaller Qwen workload, the 8-bit cache reduced allocation but generally
+did not speed up decode. The final Qwen prefill result therefore uses
+the standard BF16 cache.
+
+\begin{table}[htbp]
+\centering\small
+\begin{tabular}{llrrr}
+\toprule
+DeepSeek weights & KV cache & Cache (MiB) & TTFT (s) & Decode (tokens/s) \\
+\midrule
+BF16 & BF16 & 1,920 & 2.277 & 17.5 \\
+BF16 & INT8 & 1,020 & 3.219 & 18.3 \\
+Original Metal INT4 & BF16 & 1,920 & 4.254 & 41.8 \\
+Original Metal INT4 & INT8 & 1,020 & 4.767 & 46.8 \\
+\bottomrule
+\end{tabular}
+\caption{DeepSeek 7B cache and weight comparison at batch one, 3,968 prompt tokens, and 32 generated tokens. Medians are from two timed trials.}
+\label{tab:apple-kv}
+\end{table}

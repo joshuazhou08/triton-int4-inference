@@ -67,10 +67,10 @@ def unpack_int4(packed: Tensor, in_features: int) -> Tensor:
 
 @dataclass(frozen=True)
 class PackedGroupwiseInt4:
-    """Packed custom weights plus FP32 scales and decoding metadata.
+    """Packed custom weights plus scales and decoding metadata.
 
-    qweight: contiguous uint8 [out_features, ceil(in_features / 2)].
-    scales: contiguous float32 [out_features, ceil(in_features / group_size)].
+    qweight: contiguous uint8 rows, optionally padded to full groups.
+    scales: contiguous FP16 or FP32 [out_features, ceil(in_features / group_size)].
     For original column k, the scale is scales[row, k // group_size], even
     when a packed byte crosses a group boundary. No unpacked codes are retained.
     """
@@ -112,7 +112,7 @@ def pack_groupwise(quantized: GroupwiseInt4) -> PackedGroupwiseInt4:
 
 @torch.no_grad()
 def unpack_groupwise(packed: PackedGroupwiseInt4) -> GroupwiseInt4:
-    """Restore custom reference input for correctness checks (shares scales).
+    """Restore weights produced by pack_groupwise for correctness checks.
 
     This allocates an unpacked int8 matrix. The future Triton kernel will read
     PackedGroupwiseInt4 directly instead of calling this function.

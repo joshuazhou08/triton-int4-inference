@@ -3,3 +3,5 @@ __pycache__/
 *.py[cod]
 report/build/
 .cache/model-eval/
+/bundle/
+/matched-gpu-inputs.zip

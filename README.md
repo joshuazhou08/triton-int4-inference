@@ -1,5 +1,7 @@
 # Motivation
 
+For the remaining NVIDIA measurements and the progress-report update, follow the [matched GPU experiment guide](MATCHED_GPU.md).
+
 ## Batching
 
 For a simple neural network lyaer: $z = Wx + b$, suppose weight matrix $W \in \mathbb{R}^{n \times n}$. For usual 16 bit floating point, loading in W requires $2n^2$ bytes. Usually, this weight matrix is too large to fit into the fast on chip cache. It usually resides in GPU VRAM (slower, larger), and is read back and forth to the chip (CPU) cache. Additionally, matrix multiplication for $Wx$ requires $2n^2$ FLOPs (floating point operations), as for each row of W, we compute:

@@ -57,6 +57,29 @@ class TritonLinearTests(unittest.TestCase):
         for i in range(17):
             torch.testing.assert_close(linear(x[i], packed), codes[:, i].half(), rtol=0, atol=0)
 
+    @unittest.skipUnless(
+        HAS_TRITON and torch.cuda.is_available() and not INTERPRETING
+        and torch.cuda.is_bf16_supported(including_emulation=False),
+        "Requires CUDA with hardware BF16 support",
+    )
+    def test_bf16_with_padded_rows_and_signed_fp16_scales(self):
+        generator = torch.Generator().manual_seed(221)
+        rows, cols, group = 19, 65, 32
+        codes = torch.randint(-8, 8, (rows, 3 * group), generator=generator, dtype=torch.int8)
+        scales = torch.randn(rows, 3, generator=generator).half() / 16
+        packed = PackedGroupwiseInt4(
+            pack_int4(codes).cuda(), scales.cuda(), group, cols, torch.bfloat16,
+        )
+        weight = (codes * scales.float().repeat_interleave(group, dim=1))[:, :cols].bfloat16().cuda()
+        bias = torch.randn(rows, generator=generator).bfloat16().cuda()
+        for m in (1, 3):
+            with self.subTest(m=m):
+                x = torch.randn(m, cols, generator=generator).bfloat16().cuda()
+                torch.testing.assert_close(
+                    linear(x, packed, bias), torch.nn.functional.linear(x, weight, bias),
+                    atol=0.015, rtol=0.02,
+                )
+
     @unittest.skipUnless(CAN_EXECUTE, "Requires CUDA or explicit TRITON_INTERPRET=1 CPU simulation")
     def test_shapes_noncontiguous_and_empty_batches(self):
         weight = torch.randn(5, 7, device=DEVICE, dtype=torch.float16)
@@ -96,7 +119,7 @@ class TritonLinearTests(unittest.TestCase):
         with self.assertRaises(TypeError):
             linear(x, replace(packed, qweight=packed.qweight.to(torch.int8)))
         with self.assertRaises(TypeError):
-            linear(x, replace(packed, scales=packed.scales.half()))
+            linear(x, replace(packed, scales=packed.scales.short()))
         with self.assertRaises(ValueError):
             linear(x[:, :2], packed)
         with self.assertRaises(ValueError):

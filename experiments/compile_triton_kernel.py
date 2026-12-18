@@ -22,7 +22,7 @@ def main():
     signature = {"X": "*fp16", "W": "*u8", "S": "*fp32", "BIAS": "*fp16", "Y": "*fp16"}
     for m, n, k, group, bias in ((4, 256, 512, 128, True), (17, 35, 65, 3, False), (1, 1, 1, 1, True)):
         constants = dict(M=m, N=n, K=k, GROUP_SIZE=group, HAS_BIAS=bias,
-                         BLOCK_M=16, BLOCK_N=32, BLOCK_K=128, SPLIT_K=1)
+                         BLOCK_M=16, BLOCK_N=32, BLOCK_K=128, SPLIT_K=1, PACKED_STRIDE=0)
         source = ASTSource(_packed_int4_linear, signature=signature, constexprs=constants)
         result = triton.compile(source, target=GPUTarget("cuda", args.arch, 32),
                                 options={"num_warps": 4, "num_stages": 2})
